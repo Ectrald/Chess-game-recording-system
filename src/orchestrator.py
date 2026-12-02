@@ -916,17 +916,15 @@ class SystemOrchestrator:
                             # Keep future-ply squares matching post-m_next intermediate state while verifying m_next
                             b_rem = b_step.copy()
                             for mf in remaining_after:
-                                mf_to = chess.square_name(mf.to_square)
                                 for sqf in self.candidate_generator.get_affected_squares(b_rem, mf):
-                                    # Also synthesize intermediate state on recapture squares (mf_to == m_next.to_square)
-                                    # where a later ply overwrote the piece placed by m_next.
-                                    if (sqf not in aff_cur) or (sqf == mf_to):
-                                        mid_cls = board_square_to_piece_class(b_step, chess.parse_square(sqf))
-                                        mv_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
-                                        mv_vec[PIECE_CLASSES.index(mid_cls)] = 0.99
-                                        cells_step[sqf] = probabilities_to_cell_observation(
-                                            sqf, mv_vec, occupancy_threshold=self.config.piece_classifier.occupancy_threshold
-                                        )
+                                    # Any square touched by a later ply in remaining_after (recapture OR piece
+                                    # moving again) was overwritten after m_next; synthesize post-m_next state.
+                                    mid_cls = board_square_to_piece_class(b_step, chess.parse_square(sqf))
+                                    mv_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
+                                    mv_vec[PIECE_CLASSES.index(mid_cls)] = 0.99
+                                    cells_step[sqf] = probabilities_to_cell_observation(
+                                        sqf, mv_vec, occupancy_threshold=self.config.piece_classifier.occupancy_threshold
+                                    )
                                 b_rem.push(mf)
                             obs_step = obs_base.model_copy(update={"cells": cells_step})
                         else:
@@ -1276,23 +1274,29 @@ class SystemOrchestrator:
                 quiet_obs[sq] = probabilities_to_cell_observation(sq, vec, occupancy_threshold=occ_thr)
             return quiet_obs
 
+        def _is_same_color_occupied(pred_c: Optional[str], exp_c: str) -> bool:
+            p = pred_c or "empty"
+            return p != "empty" and exp_c != "empty" and p[0] == exp_c[0]
+
         refined: Dict[str, Any] = {}
         active_changed: Set[str] = set()
         for sq in CHESS_SQUARES:
             obs = cell_obs[sq]
             exp_cls = board_square_to_piece_class(board, chess.parse_square(sq))
             prev_raw = prev_stable.get(sq)
+            same_col_occ = _is_same_color_occupied(obs.predicted_piece, exp_cls)
             is_flipped_high = (
                 obs.predicted_piece != exp_cls
+                and not same_col_occ
                 and obs.confidence >= 0.72
                 and (prev_raw is None or prev_raw.predicted_piece != obs.predicted_piece)
             )
-            if changed_vis[sq] or is_flipped_high:
+            if (changed_vis[sq] and not same_col_occ) or is_flipped_high:
                 refined[sq] = obs.model_copy(deep=True)
                 if obs.predicted_piece != exp_cls:
                     active_changed.add(sq)
             else:
-                # Stabilize stationary background squares so edge blur doesn't penalize coverage_factor
+                # Stabilize stationary background squares so edge blur / same-color subtype noise doesn't penalize coverage_factor
                 probs_vec = np.array([obs.probabilities.get(c, 0.0) for c in PIECE_CLASSES], dtype=np.float32)
                 prior_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
                 prior_vec[PIECE_CLASSES.index(exp_cls)] = 0.99
@@ -1341,6 +1345,21 @@ class SystemOrchestrator:
                 if ok_probs:
                     best_1ply_v = max(best_1ply_v, float(sum(ok_probs) / len(ok_probs)))
 
+        sq_pos_mp, pos_to_sq_mp = self.occupancy_tracker.extract_grid_mapping(
+            warped_after.shape, self._orientation, self.roi_extractor
+        )
+
+        def _parallax_neighbors(moves_seq: Sequence[chess.Move]) -> Set[str]:
+            nbrs: Set[str] = set()
+            for mv in moves_seq:
+                tsq = chess.square_name(mv.to_square)
+                if tsq in sq_pos_mp:
+                    tr, tc = sq_pos_mp[tsq]
+                    above = pos_to_sq_mp.get((tr - 1, tc))
+                    if above is not None:
+                        nbrs.add(above)
+            return nbrs
+
         best_pair: Optional[Tuple[float, chess.Move, chess.Move, Set[str]]] = None
         if 3 <= len(changed_for_2ply) <= 8:
             two_ply_cands = self.candidate_generator.find_two_ply_sequence(
@@ -1355,7 +1374,12 @@ class SystemOrchestrator:
                 aff2 = set(self.candidate_generator.get_affected_squares(b2, m2))
                 b2.push(m2)
                 union = aff1 | aff2
-                eval_sqs = union | active_changed
+                p_nbrs = _parallax_neighbors((m1, m2))
+                hard_extra = {
+                    sq for sq in active_changed
+                    if sq not in union and sq not in p_nbrs and refined[sq].confidence >= 0.78
+                }
+                eval_sqs = union | hard_extra
                 sc_list = [
                     _color_aware_match_prob(
                         refined[sq],
@@ -1391,13 +1415,15 @@ class SystemOrchestrator:
                 m2_j.uci(),
             )
         elif len(active_changed) >= 3:
-            # Depth-2..5 beam catch-up search for rapid blitz sequences (>=2 plies in one hand window)
+            # Depth-2..6 beam catch-up search for rapid blitz / corner-occlusion recovery sequences
+            init_bfen = board.board_fen()
             beam: List[Tuple[float, chess.Board, List[chess.Move]]] = [(0.0, board.copy(), [])]
             target_map = {sq: refined[sq] for sq in CHESS_SQUARES}
-            for depth in range(5):
+            for depth in range(6):
                 next_beam: List[Tuple[float, chess.Board, List[chess.Move]]] = []
-                seen_fens: Set[str] = set()
+                seen_fens: Set[str] = {init_bfen}
                 for _, b_cur, path in beam:
+                    parent_children: List[Tuple[float, chess.Board, List[chess.Move]]] = []
                     for m_cand in b_cur.legal_moves:
                         f_sq = chess.square_name(m_cand.from_square)
                         t_sq = chess.square_name(m_cand.to_square)
@@ -1424,9 +1450,13 @@ class SystemOrchestrator:
                             match_sum += p_val
                             if _is_hard_mismatch(target_map[sq], ec) and (changed_vis[sq] or target_map[sq].confidence >= 0.78):
                                 mismatches += 1
-                        next_beam.append((match_sum - 1.5 * mismatches, b_nxt, path + [m_cand]))
+                        check_bonus = 0.25 if b_nxt.is_check() else 0.0
+                        parent_children.append((match_sum - 1.5 * mismatches + check_bonus, b_nxt, path + [m_cand]))
+                    # Per-parent diversity cap prevents one high-scoring branch from crowding out true tactical lines
+                    parent_children.sort(key=lambda x: x[0], reverse=True)
+                    next_beam.extend(parent_children[:6])
                 next_beam.sort(key=lambda x: x[0], reverse=True)
-                beam = next_beam[:8]
+                beam = next_beam[:32]
                 if not beam:
                     break
                 top_b = beam[0][1]
@@ -1445,7 +1475,12 @@ class SystemOrchestrator:
                 for mp in top_path:
                     union_aff.update(self.candidate_generator.get_affected_squares(b_walk, mp))
                     b_walk.push(mp)
-                eval_union = union_aff | active_changed
+                p_nbrs_b = _parallax_neighbors(top_path)
+                hard_extra_b = {
+                    sq for sq in active_changed
+                    if sq not in union_aff and sq not in p_nbrs_b and target_map[sq].confidence >= 0.78
+                }
+                eval_union = union_aff | hard_extra_b
                 sc_union = [
                     _color_aware_match_prob(
                         target_map[sq],
@@ -1462,8 +1497,12 @@ class SystemOrchestrator:
                     self._pending_two_ply_raw_obs = {sq: o.model_copy(deep=True) for sq, o in refined.items()}
                     b_mid = board.copy()
                     b_mid.push(m1_b)
-                    aff1_b = set(self.candidate_generator.get_affected_squares(board, m1_b))
-                    for sq in (union_aff - aff1_b):
+                    later_aff: Set[str] = set()
+                    b_later = b_mid.copy()
+                    for mp in top_path[1:]:
+                        later_aff.update(self.candidate_generator.get_affected_squares(b_later, mp))
+                        b_later.push(mp)
+                    for sq in later_aff:
                         mid_cls = board_square_to_piece_class(b_mid, chess.parse_square(sq))
                         mid_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
                         mid_vec[PIECE_CLASSES.index(mid_cls)] = 0.99
@@ -1496,7 +1535,7 @@ class SystemOrchestrator:
             )
 
             best_1ply_ok = False
-            best_1ply_ghost_sqs: List[str] = []
+            best_1ply_ghost_sqs: List[Tuple[str, str]] = []
             for m1 in board.legal_moves:
                 aff1 = set(self.candidate_generator.get_affected_squares(board, m1))
                 if not active_changed.intersection(aff1):
@@ -1505,22 +1544,32 @@ class SystemOrchestrator:
                 b_tmp.push(m1)
                 to_sq_name = chess.square_name(m1.to_square)
                 moved_cls = board_square_to_piece_class(b_tmp, m1.to_square)
-                parallax_ghosts: Set[str] = set()
+                parallax_ghosts: Dict[str, str] = {}
                 if moved_cls != "empty" and to_sq_name in sq_pos_hb:
                     tr, tc = sq_pos_hb[to_sq_name]
-                    above_sq = pos_to_sq_hb.get((tr - 1, tc))
-                    if (
-                        above_sq is not None
-                        and above_sq not in aff1
-                        and board_square_to_piece_class(b_tmp, chess.parse_square(above_sq)) == "empty"
-                        and (refined[above_sq].predicted_piece or "").startswith(moved_cls[0])
-                    ):
-                        parallax_ghosts.add(above_sq)
+                    # Tall Kings & Queens on oblique cameras project up to 2 rows above their base square
+                    max_reach = 2 if moved_cls.endswith(("K", "Q")) else 1
+                    for dr in range(1, max_reach + 1):
+                        above_sq = pos_to_sq_hb.get((tr - dr, tc))
+                        if above_sq is not None and above_sq not in aff1:
+                            exp_above = board_square_to_piece_class(b_tmp, chess.parse_square(above_sq))
+                            pred_above = refined[above_sq].predicted_piece or "empty"
+                            # Case A: empty square behind destination gets a same-color parallax ghost
+                            # Case B: occupied square behind destination gets occluded (predicted empty) by tall arriving piece
+                            if (
+                                (exp_above == "empty" and pred_above.startswith(moved_cls[0]))
+                                or (exp_above != "empty" and pred_above == "empty")
+                            ):
+                                parallax_ghosts[above_sq] = exp_above
 
                 unexplained = [
                     sq for sq in active_changed
                     if sq not in aff1
                     and sq not in parallax_ghosts
+                    and not _is_same_color_occupied(
+                        refined[sq].predicted_piece,
+                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)),
+                    )
                     and refined[sq].confidence >= 0.78
                     and changed_vis[sq]
                 ]
@@ -1535,14 +1584,14 @@ class SystemOrchestrator:
                 ]
                 if aff_scores and min(aff_scores) >= 0.28 and (sum(aff_scores) / len(aff_scores)) >= 0.48:
                     best_1ply_ok = True
-                    if parallax_ghosts and min(aff_scores) >= 0.75:
-                        best_1ply_ghost_sqs = list(parallax_ghosts)
+                    if parallax_ghosts and min(aff_scores) >= 0.65:
+                        best_1ply_ghost_sqs = list(parallax_ghosts.items())
                     break
 
-            for gsq in best_1ply_ghost_sqs:
-                empty_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
-                empty_vec[PIECE_CLASSES.index("empty")] = 0.99
-                refined[gsq] = probabilities_to_cell_observation(gsq, empty_vec, occupancy_threshold=occ_thr)
+            for gsq, restore_cls in best_1ply_ghost_sqs:
+                restore_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
+                restore_vec[PIECE_CLASSES.index(restore_cls)] = 0.99
+                refined[gsq] = probabilities_to_cell_observation(gsq, restore_vec, occupancy_threshold=occ_thr)
                 active_changed.discard(gsq)
 
             if not best_1ply_ok:
