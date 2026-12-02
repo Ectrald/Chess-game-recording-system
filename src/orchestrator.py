@@ -1540,12 +1540,39 @@ class SystemOrchestrator:
 
             best_1ply_ok = False
             best_1ply_ghost_sqs: List[Tuple[str, str]] = []
+            best_ghost_key: Optional[Tuple[int, float]] = None
             for m1 in board.legal_moves:
                 aff1 = set(self.candidate_generator.get_affected_squares(board, m1))
                 if not active_changed.intersection(aff1):
                     continue
                 b_tmp = board.copy()
                 b_tmp.push(m1)
+                aff_scores = [
+                    _expected_match_prob(
+                        refined[sq],
+                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)),
+                    )
+                    for sq in aff1
+                ]
+                if not (aff_scores and min(aff_scores) >= 0.28 and (sum(aff_scores) / len(aff_scores)) >= 0.48):
+                    continue
+
+                # Check exact (zero-ghost) consistency first — e.g. O-O must beat Kf8 + 2 parallax ghosts!
+                unexplained_exact = [
+                    sq for sq in active_changed
+                    if sq not in aff1
+                    and not _is_same_color_occupied(
+                        refined[sq].predicted_piece,
+                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)),
+                    )
+                    and refined[sq].confidence >= 0.78
+                    and changed_vis[sq]
+                ]
+                if not unexplained_exact:
+                    best_1ply_ok = True
+                    best_1ply_ghost_sqs = []
+                    break
+
                 to_sq_name = chess.square_name(m1.to_square)
                 moved_cls = board_square_to_piece_class(b_tmp, m1.to_square)
                 parallax_ghosts: Dict[str, str] = {}
@@ -1558,39 +1585,22 @@ class SystemOrchestrator:
                         if above_sq is not None and above_sq not in aff1:
                             exp_above = board_square_to_piece_class(b_tmp, chess.parse_square(above_sq))
                             pred_above = refined[above_sq].predicted_piece or "empty"
-                            # Case A: empty square behind destination gets a same-color parallax ghost
-                            # Case B: occupied square behind destination gets occluded (predicted empty) by tall arriving piece
                             if (
                                 (exp_above == "empty" and pred_above.startswith(moved_cls[0]))
                                 or (exp_above != "empty" and pred_above == "empty")
                             ):
                                 parallax_ghosts[above_sq] = exp_above
 
-                unexplained = [
-                    sq for sq in active_changed
-                    if sq not in aff1
-                    and sq not in parallax_ghosts
-                    and not _is_same_color_occupied(
-                        refined[sq].predicted_piece,
-                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)),
-                    )
-                    and refined[sq].confidence >= 0.78
-                    and changed_vis[sq]
-                ]
+                unexplained = [sq for sq in unexplained_exact if sq not in parallax_ghosts]
                 if unexplained:
                     continue
-                aff_scores = [
-                    _expected_match_prob(
-                        refined[sq],
-                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)),
-                    )
-                    for sq in aff1
-                ]
-                if aff_scores and min(aff_scores) >= 0.28 and (sum(aff_scores) / len(aff_scores)) >= 0.48:
-                    best_1ply_ok = True
-                    if parallax_ghosts and min(aff_scores) >= 0.65:
+
+                best_1ply_ok = True
+                if parallax_ghosts and min(aff_scores) >= 0.65:
+                    cand_key = (-len(parallax_ghosts), sum(aff_scores) / len(aff_scores))
+                    if best_ghost_key is None or cand_key > best_ghost_key:
+                        best_ghost_key = cand_key
                         best_1ply_ghost_sqs = list(parallax_ghosts.items())
-                    break
 
             for gsq, restore_cls in best_1ply_ghost_sqs:
                 restore_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
