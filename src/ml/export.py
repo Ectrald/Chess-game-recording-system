@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 
 logger = logging.getLogger(__name__)
@@ -194,5 +194,56 @@ def quantize_onnx_static_int8(
         return int8_p.is_file()
     except Exception as exc:
         logger.error("Static INT8 quantization failed: %s", exc)
+        return False
+
+
+def convert_onnx_to_fp16(
+    fp32_onnx_path: Union[str, Path],
+    fp16_onnx_path: Union[str, Path],
+    keep_io_types: bool = True,
+) -> bool:
+    """Converts an FP32 ONNX model to FP16 for fast CUDAExecutionProvider inference on Turing+ GPUs.
+
+    Args:
+        fp32_onnx_path: Path to source FP32 ONNX model.
+        fp16_onnx_path: Destination path for FP16 ONNX model.
+        keep_io_types: Keep input/output tensors in FP32 so callers require no dtype changes.
+
+    Returns:
+        True if FP16 conversion succeeded, False otherwise.
+    """
+    fp32_p = Path(fp32_onnx_path)
+    fp16_p = Path(fp16_onnx_path)
+    if not fp32_p.is_file():
+        logger.warning("Source FP32 ONNX model not found for FP16 conversion: %s", fp32_p)
+        return False
+
+    try:
+        import onnx
+    except ImportError:
+        logger.warning("onnx package not installed; cannot convert to FP16.")
+        return False
+
+    converter = None
+    try:
+        from onnxconverter_common import float16 as _f16
+        converter = _f16.convert_float_to_float16
+    except ImportError:
+        try:
+            from onnxruntime.transformers import float16 as _ort_f16
+            converter = _ort_f16.convert_float_to_float16
+        except ImportError:
+            logger.warning("Neither onnxconverter_common nor onnxruntime.transformers.float16 is installed.")
+            return False
+
+    fp16_p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        model = onnx.load(str(fp32_p))
+        model_fp16 = converter(model, keep_io_types=keep_io_types)
+        onnx.save(model_fp16, str(fp16_p))
+        logger.info("Successfully converted ONNX model to FP16 at %s", fp16_p)
+        return fp16_p.is_file()
+    except Exception as exc:
+        logger.error("FP16 ONNX conversion failed: %s", exc)
         return False
 

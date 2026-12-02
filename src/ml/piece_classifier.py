@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import cv2
 import numpy as np
 
-from src.core.config import ClassifierConfig
+from src.core.config import ClassifierConfig, RuntimeDeviceConfig
 from src.core.datatypes import (
     BoardOrientation,
     CellObservation,
@@ -29,6 +29,7 @@ from src.core.datatypes import (
     PIECE_CLASSES,
 )
 from src.ml.dataset import IMAGENET_MEAN, IMAGENET_STD
+from src.ml.ort_runtime import ORTSessionFactory
 
 logger = logging.getLogger(__name__)
 
@@ -226,6 +227,7 @@ class ONNXPieceClassifier(BasePieceClassifier):
         self._output_name = None
         self._available = False
         self._last_latency_ms = 0.0
+        self._active_provider = "CPUExecutionProvider"
 
         model_path = Path(self.config.model_path)
         if not model_path.is_file():
@@ -233,23 +235,28 @@ class ONNXPieceClassifier(BasePieceClassifier):
             return
 
         try:
-            import onnxruntime as ort
-            providers = ["CPUExecutionProvider"]
-            if self.config.device == "cuda" and "CUDAExecutionProvider" in ort.get_available_providers():
-                providers.insert(0, "CUDAExecutionProvider")
-
-            sess_options = ort.SessionOptions()
-            sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            sess_options.intra_op_num_threads = 4
-
-            self._session = ort.InferenceSession(str(model_path), sess_options, providers=providers)
+            rt_cfg = self.config.runtime
+            if self.config.device in ("cuda", "cpu") and rt_cfg.device == "auto":
+                rt_cfg = rt_cfg.model_copy(update={"device": self.config.device})
+            self._session, self._active_provider, resolved_p = ORTSessionFactory.create_session(
+                base_model_path=model_path,
+                device_cfg=rt_cfg,
+            )
             self._input_name = self._session.get_inputs()[0].name
             self._output_name = self._session.get_outputs()[0].name
             self._available = True
-            logger.info("ONNXPieceClassifier loaded model from %s with providers %s", model_path, providers)
+            logger.info(
+                "ONNXPieceClassifier loaded model from %s with provider %s",
+                resolved_p,
+                self._active_provider,
+            )
         except Exception as exc:
             logger.warning("Could not initialize ONNX Runtime session: %s", exc)
             self._available = False
+
+    @property
+    def active_provider(self) -> str:
+        return self._active_provider
 
     @property
     def is_available(self) -> bool:
@@ -369,31 +376,38 @@ def create_piece_classifier(
 class ONNXOccupancyClassifier:
     """Standalone chesscog ResNet occupancy classifier predicting P(occupied) on 100x100 square crops."""
 
-    def __init__(self, model_path: Union[str, Path] = "models/occupancy_classifier.onnx", device: str = "cpu") -> None:
+    def __init__(
+        self,
+        model_path: Union[str, Path] = "models/occupancy_classifier.onnx",
+        device: str = "cpu",
+        runtime_config: Optional[RuntimeDeviceConfig] = None,
+    ) -> None:
         self._session = None
         self._input_name = None
         self._output_name = None
         self._available = False
+        self._active_provider = "CPUExecutionProvider"
 
         path = Path(model_path)
         if not path.is_file():
             return
         try:
-            import onnxruntime as ort
-            providers = ["CPUExecutionProvider"]
-            if device == "cuda" and "CUDAExecutionProvider" in ort.get_available_providers():
-                providers.insert(0, "CUDAExecutionProvider")
-            sess_options = ort.SessionOptions()
-            sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            sess_options.intra_op_num_threads = 4
-            self._session = ort.InferenceSession(str(path), sess_options, providers=providers)
+            rt_cfg = runtime_config or RuntimeDeviceConfig(device=device if device in ("auto", "cuda", "cpu") else "cpu")
+            self._session, self._active_provider, resolved_p = ORTSessionFactory.create_session(
+                base_model_path=path,
+                device_cfg=rt_cfg,
+            )
             self._input_name = self._session.get_inputs()[0].name
             self._output_name = self._session.get_outputs()[0].name
             self._available = True
-            logger.info("ONNXOccupancyClassifier loaded model from %s", path)
+            logger.info("ONNXOccupancyClassifier loaded model from %s (%s)", resolved_p, self._active_provider)
         except Exception as exc:
             logger.debug("Could not initialize ONNXOccupancyClassifier: %s", exc)
             self._available = False
+
+    @property
+    def active_provider(self) -> str:
+        return self._active_provider
 
     @property
     def is_available(self) -> bool:
@@ -443,33 +457,39 @@ class WholeBoardChessQClassifier:
         model_path: Union[str, Path] = "models/chessq_vit_int8.onnx",
         device: str = "cpu",
         occupancy_threshold: float = 0.50,
+        fp16_model_path: Optional[Union[str, Path]] = None,
+        runtime_config: Optional[RuntimeDeviceConfig] = None,
     ) -> None:
         self._session = None
         self._input_name: Optional[str] = None
         self._output_names: List[str] = []
         self._available = False
         self._last_latency_ms = 0.0
+        self._active_provider = "CPUExecutionProvider"
         self.occupancy_threshold = occupancy_threshold
 
         path = Path(model_path)
-        if not path.is_file():
+        fp16_p = Path(fp16_model_path) if fp16_model_path else None
+        if not path.is_file() and not (fp16_p is not None and fp16_p.is_file()):
             return
         try:
-            import onnxruntime as ort
-            providers = ["CPUExecutionProvider"]
-            if device == "cuda" and "CUDAExecutionProvider" in ort.get_available_providers():
-                providers.insert(0, "CUDAExecutionProvider")
-            sess_options = ort.SessionOptions()
-            sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            sess_options.intra_op_num_threads = 4
-            self._session = ort.InferenceSession(str(path), sess_options, providers=providers)
+            rt_cfg = runtime_config or RuntimeDeviceConfig(device=device if device in ("auto", "cuda", "cpu") else "cpu")
+            self._session, self._active_provider, resolved_p = ORTSessionFactory.create_session(
+                base_model_path=path if path.is_file() else fp16_p,  # type: ignore[arg-type]
+                device_cfg=rt_cfg,
+                fp16_model_path=fp16_p,
+            )
             self._input_name = self._session.get_inputs()[0].name
             self._output_names = [o.name for o in self._session.get_outputs()]
             self._available = True
-            logger.info("WholeBoardChessQClassifier loaded %s (%s)", path, providers)
+            logger.info("WholeBoardChessQClassifier loaded %s (%s)", resolved_p, self._active_provider)
         except Exception as exc:
             logger.warning("Could not load WholeBoardChessQClassifier from %s: %s", path, exc)
             self._available = False
+
+    @property
+    def active_provider(self) -> str:
+        return self._active_provider
 
     @property
     def is_available(self) -> bool:
@@ -571,33 +591,39 @@ class DINOv2PatchChangeDetector:
         self,
         model_path: Union[str, Path] = "models/dinov2_small_int8.onnx",
         device: str = "cpu",
+        fp16_model_path: Optional[Union[str, Path]] = None,
+        runtime_config: Optional[RuntimeDeviceConfig] = None,
     ) -> None:
         self._session = None
         self._input_name: Optional[str] = None
         self._available = False
         self._last_latency_ms = 0.0
+        self._active_provider = "CPUExecutionProvider"
         self._lock = threading.Lock()
         self._cached_before_sig: Optional[Tuple[int, int, str]] = None
         self._cached_before_grid: Optional[np.ndarray] = None
 
         path = Path(model_path)
-        if not path.is_file():
+        fp16_p = Path(fp16_model_path) if fp16_model_path else None
+        if not path.is_file() and not (fp16_p is not None and fp16_p.is_file()):
             return
         try:
-            import onnxruntime as ort
-            providers = ["CPUExecutionProvider"]
-            if device == "cuda" and "CUDAExecutionProvider" in ort.get_available_providers():
-                providers.insert(0, "CUDAExecutionProvider")
-            sess_options = ort.SessionOptions()
-            sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            sess_options.intra_op_num_threads = 4
-            self._session = ort.InferenceSession(str(path), sess_options, providers=providers)
+            rt_cfg = runtime_config or RuntimeDeviceConfig(device=device if device in ("auto", "cuda", "cpu") else "cpu")
+            self._session, self._active_provider, resolved_p = ORTSessionFactory.create_session(
+                base_model_path=path if path.is_file() else fp16_p,  # type: ignore[arg-type]
+                device_cfg=rt_cfg,
+                fp16_model_path=fp16_p,
+            )
             self._input_name = self._session.get_inputs()[0].name
             self._available = True
-            logger.info("DINOv2PatchChangeDetector loaded %s (%s)", path, providers)
+            logger.info("DINOv2PatchChangeDetector loaded %s (%s)", resolved_p, self._active_provider)
         except Exception as exc:
             logger.warning("Could not load DINOv2PatchChangeDetector from %s: %s", path, exc)
             self._available = False
+
+    @property
+    def active_provider(self) -> str:
+        return self._active_provider
 
     @property
     def is_available(self) -> bool:

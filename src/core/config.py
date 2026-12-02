@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -65,20 +65,70 @@ class LabellerConfig(BaseModel):
     save_format: str = Field(default="png", description="Image save format: 'png' or 'jpg'")
 
 
+class RuntimeDeviceConfig(BaseModel):
+    """Heterogeneous CPU/GPU execution policy for ONNX Runtime models."""
+    device: Literal["auto", "cuda", "cpu"] = Field(
+        default="auto",
+        description="Target inference device: 'auto' (prefer CUDA FP16 when available), 'cuda', or 'cpu'",
+    )
+    cuda_device_id: int = Field(default=0, ge=0, description="NVIDIA CUDA device index")
+    gpu_mem_limit_mb: int = Field(
+        default=2600,
+        ge=512,
+        le=32768,
+        description="VRAM cap in MB for ONNX Runtime CUDA arena (safe for 4GB GTX 1650 Ti)",
+    )
+    prefer_fp16_on_cuda: bool = Field(
+        default=True,
+        description="Automatically load *_fp16.onnx companion weights on CUDAExecutionProvider",
+    )
+    allow_int8_on_cuda: bool = Field(
+        default=False,
+        description="Allow CPU-dynamic *_int8.onnx models on CUDA EP (False avoids dequantization slowdown)",
+    )
+    cpu_intra_op_threads: int = Field(default=4, ge=1, le=32, description="CPU intra-op thread count")
+    fallback_to_cpu_on_oom: bool = Field(
+        default=True,
+        description="Gracefully fall back to CPUExecutionProvider if CUDA init/OOM fails",
+    )
+    gpu_verify_eval_frames: int = Field(
+        default=4,
+        ge=1,
+        le=10,
+        description="Number of VERIFYING frames evaluated when running on GPU",
+    )
+
+
 class ClassifierConfig(BaseModel):
     """Configuration for neural piece classifier runtime inference."""
     enabled: bool = Field(default=True, description="Enable neural piece classification")
+    runtime: RuntimeDeviceConfig = Field(
+        default_factory=RuntimeDeviceConfig,
+        description="Heterogeneous CPU/GPU runtime routing and VRAM limits",
+    )
+    perception_backend: Literal["chessq_hybrid", "dual_roi_cnn", "yolo11_seg_bytetrack", "legacy_cell"] = Field(
+        default="chessq_hybrid",
+        description="Active neural perception backend",
+    )
     model_path: str = Field(
         default="models/piece_classifier.onnx",
         description="Path to ONNX weights model file",
     )
     chessq_model_path: str = Field(
         default="models/chessq_vit_int8.onnx",
-        description="Path to holistic ViT whole-board ChessQ-Lite ONNX weights",
+        description="Path to holistic ViT whole-board ChessQ-Lite ONNX weights (CPU INT8)",
+    )
+    chessq_fp16_model_path: str = Field(
+        default="models/chessq_vit_fp16.onnx",
+        description="Path to holistic ViT whole-board ChessQ-Lite FP16 ONNX weights (GPU CUDA)",
     )
     dinov2_model_path: str = Field(
         default="models/dinov2_small_int8.onnx",
-        description="Path to DINOv2-Small INT8 ONNX model for semantic per-square change verification",
+        description="Path to DINOv2-Small INT8 ONNX model for semantic per-square change verification (CPU)",
+    )
+    dinov2_fp16_model_path: str = Field(
+        default="models/dinov2_small_fp16.onnx",
+        description="Path to DINOv2-Small FP16 ONNX model for semantic change verification (GPU CUDA)",
     )
     use_chessq_whole_board: bool = Field(
         default=True,
@@ -550,6 +600,22 @@ def load_config(
             analysis_cfg = {}
         analysis_cfg["stockfish_path"] = sf_env
         raw_config["analysis"] = analysis_cfg
+
+    # Allow environment variable override for runtime inference device (auto | cuda | cpu)
+    dev_env = os.environ.get("CHESS_DEVICE")
+    if dev_env and dev_env.strip().lower() in ("auto", "cuda", "cpu"):
+        norm_dev = dev_env.strip().lower()
+        pc_cfg = raw_config.get("piece_classifier")
+        if not isinstance(pc_cfg, dict):
+            pc_cfg = {}
+        rt_cfg = pc_cfg.get("runtime")
+        if not isinstance(rt_cfg, dict):
+            rt_cfg = {}
+        rt_cfg["device"] = norm_dev
+        pc_cfg["runtime"] = rt_cfg
+        if norm_dev in ("cuda", "cpu"):
+            pc_cfg["device"] = norm_dev
+        raw_config["piece_classifier"] = pc_cfg
 
     return AppConfig.model_validate(raw_config)
 

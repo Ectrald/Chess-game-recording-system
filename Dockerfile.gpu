@@ -1,0 +1,47 @@
+# ==============================================================================
+# Autonomous Chess Game Recording System - GPU Dockerfile (NVIDIA CUDA 12)
+# Designed for heterogeneous CPU+GPU execution (e.g. GTX 1650 Ti 4GB VRAM)
+# ==============================================================================
+
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/usr/games:${PATH}" \
+    STOCKFISH_PATH="/usr/games/stockfish" \
+    CHESS_DEVICE="auto"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    stockfish \
+    ffmpeg \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    libegl1 \
+    libgles2 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements-gpu.txt /app/
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements-gpu.txt
+
+# Expose pip-installed NVIDIA CUDA 12 / cuDNN 9 shared libraries to dynamic linker
+RUN python -c "import glob, os; libs = sorted({os.path.dirname(p) for p in glob.glob('/usr/local/lib/python3.11/site-packages/nvidia/*/lib/*.so*')}); open('/etc/ld.so.conf.d/nvidia-pip.conf', 'w').write('\n'.join(libs) + '\n')" && \
+    ldconfig
+
+COPY configs/ /app/configs/
+COPY data/ /app/data/
+COPY src/ /app/src/
+COPY scripts/ /app/scripts/
+COPY tests/ /app/tests/
+COPY main.py pytest.ini /app/
+
+RUN mkdir -p /app/data/sessions /app/models /app/data/weights
+
+ENTRYPOINT ["python", "main.py"]
+CMD ["web", "--source", "0", "--host", "0.0.0.0", "--port", "8000"]

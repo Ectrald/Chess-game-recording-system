@@ -26,6 +26,44 @@ services:
     command: ["web", "--source", "0", "--host", "0.0.0.0", "--port", "8000"]
 
   # ============================================================================
+  # GPU-Accelerated Web UI Service (NVIDIA CUDA 12 / FP16 ONNX Runtime)
+  # Start via: docker compose --profile gpu up -d chess-recorder-web-gpu
+  # ============================================================================
+  chess-recorder-web-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    image: chess-recorder:gpu
+    container_name: chess-recorder-web-gpu
+    ports:
+      - "8000:8000"
+    environment:
+      - CHESS_DEVICE=auto
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts:ro
+      - ./tests:/app/tests:ro
+      - ./models:/app/models
+      - ./data/weights:/app/data/weights
+      - ./data/sessions:/app/data/sessions
+      - ./data/recordings:/app/data/recordings
+      - ./data/benchmark_videos:/app/data/benchmark_videos:ro
+      - ./configs:/app/configs:ro
+    devices:
+      - /dev/video0:/dev/video0
+    command: ["web", "--source", "0", "--host", "0.0.0.0", "--port", "8000"]
+
+  # ============================================================================
   # Headless CLI Service (Low-resource PCs, servers, CI benchmarks, 0 web overhead)
   # ============================================================================
   chess-recorder:

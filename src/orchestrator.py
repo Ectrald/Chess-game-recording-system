@@ -139,21 +139,32 @@ class SystemOrchestrator:
         )
 
         # ---------------------------------------------------------------------
-        # Machine Learning Subsystems
+        # Machine Learning Subsystems (lazy-loaded to protect 4GB GPU VRAM)
         # ---------------------------------------------------------------------
         self._custom_piece_classifier = piece_classifier is not None
-        self.piece_classifier = piece_classifier or create_piece_classifier(
-            config=self.config.piece_classifier
-        )
+        pc_cfg = self.config.piece_classifier
         self.whole_board_classifier = WholeBoardChessQClassifier(
-            model_path=self.config.piece_classifier.chessq_model_path,
-            device=self.config.piece_classifier.device,
-            occupancy_threshold=self.config.piece_classifier.occupancy_threshold,
+            model_path=pc_cfg.chessq_model_path,
+            fp16_model_path=pc_cfg.chessq_fp16_model_path,
+            device=pc_cfg.device,
+            runtime_config=pc_cfg.runtime,
+            occupancy_threshold=pc_cfg.occupancy_threshold,
         )
         self.dino_change_detector = DINOv2PatchChangeDetector(
-            model_path=self.config.piece_classifier.dinov2_model_path,
-            device=self.config.piece_classifier.device,
+            model_path=pc_cfg.dinov2_model_path,
+            fp16_model_path=pc_cfg.dinov2_fp16_model_path,
+            device=pc_cfg.device,
+            runtime_config=pc_cfg.runtime,
         )
+        self._lazy_chessq_only = False
+        if piece_classifier is not None:
+            self.piece_classifier = piece_classifier
+        elif pc_cfg.use_chessq_whole_board and self.whole_board_classifier.is_available:
+            # Avoid holding unused legacy cell-classifier weights in RAM/VRAM when ChessQ is active
+            self._lazy_chessq_only = True
+            self.piece_classifier = MockPieceClassifier(default_piece="empty")
+        else:
+            self.piece_classifier = create_piece_classifier(config=pc_cfg)
 
         # ---------------------------------------------------------------------
         # Persistence and Analysis Subsystems
@@ -194,10 +205,18 @@ class SystemOrchestrator:
         self.geometry_tracker = BoardGeometryTracker()
         self.occupancy_tracker = BoardOccupancyTracker()
         occ_model_path = Path(self.config.piece_classifier.model_path).parent / "occupancy_classifier.onnx"
-        self.occupancy_classifier = ONNXOccupancyClassifier(
-            model_path=occ_model_path,
-            device=self.config.piece_classifier.device,
-        )
+        if self.config.piece_classifier.use_chessq_whole_board and self.whole_board_classifier.is_available:
+            # Skip loading legacy chesscog occupancy model when ChessQ whole-board is active
+            self.occupancy_classifier = ONNXOccupancyClassifier(
+                model_path=Path("__disabled_when_chessq_active__.onnx"),
+                device="cpu",
+            )
+        else:
+            self.occupancy_classifier = ONNXOccupancyClassifier(
+                model_path=occ_model_path,
+                device=self.config.piece_classifier.device,
+                runtime_config=self.config.piece_classifier.runtime,
+            )
         self._orientation: BoardOrientation = BoardOrientation.WHITE_BOTTOM
         self._last_confirmed_orientation: Optional[BoardOrientation] = None
         self._orientation_calibrated = False
@@ -1064,7 +1083,7 @@ class SystemOrchestrator:
             self.config.piece_classifier.use_chessq_whole_board
             and self.whole_board_classifier.is_available
             and not self._custom_piece_classifier
-            and not isinstance(self.piece_classifier, MockPieceClassifier)
+            and (self._lazy_chessq_only or not isinstance(self.piece_classifier, MockPieceClassifier))
         )
 
     def _resolve_orientation_non_brightness(
