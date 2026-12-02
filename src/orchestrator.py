@@ -1491,19 +1491,41 @@ class SystemOrchestrator:
                 p_color = sum(float(v) for k, v in obs_cell.probabilities.items() if k.startswith(pref))
                 return max(p_exact, 0.85 * p_color)
 
+            sq_pos_hb, pos_to_sq_hb = self.occupancy_tracker.extract_grid_mapping(
+                warped_after.shape, self._orientation, self.roi_extractor
+            )
+
             best_1ply_ok = False
+            best_1ply_ghost_sqs: List[str] = []
             for m1 in board.legal_moves:
                 aff1 = set(self.candidate_generator.get_affected_squares(board, m1))
                 if not active_changed.intersection(aff1):
                     continue
+                b_tmp = board.copy()
+                b_tmp.push(m1)
+                to_sq_name = chess.square_name(m1.to_square)
+                moved_cls = board_square_to_piece_class(b_tmp, m1.to_square)
+                parallax_ghosts: Set[str] = set()
+                if moved_cls != "empty" and to_sq_name in sq_pos_hb:
+                    tr, tc = sq_pos_hb[to_sq_name]
+                    above_sq = pos_to_sq_hb.get((tr - 1, tc))
+                    if (
+                        above_sq is not None
+                        and above_sq not in aff1
+                        and board_square_to_piece_class(b_tmp, chess.parse_square(above_sq)) == "empty"
+                        and (refined[above_sq].predicted_piece or "").startswith(moved_cls[0])
+                    ):
+                        parallax_ghosts.add(above_sq)
+
                 unexplained = [
                     sq for sq in active_changed
-                    if sq not in aff1 and refined[sq].confidence >= 0.78 and changed_vis[sq]
+                    if sq not in aff1
+                    and sq not in parallax_ghosts
+                    and refined[sq].confidence >= 0.78
+                    and changed_vis[sq]
                 ]
                 if unexplained:
                     continue
-                b_tmp = board.copy()
-                b_tmp.push(m1)
                 aff_scores = [
                     _expected_match_prob(
                         refined[sq],
@@ -1513,7 +1535,15 @@ class SystemOrchestrator:
                 ]
                 if aff_scores and min(aff_scores) >= 0.28 and (sum(aff_scores) / len(aff_scores)) >= 0.48:
                     best_1ply_ok = True
+                    if parallax_ghosts and min(aff_scores) >= 0.75:
+                        best_1ply_ghost_sqs = list(parallax_ghosts)
                     break
+
+            for gsq in best_1ply_ghost_sqs:
+                empty_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
+                empty_vec[PIECE_CLASSES.index("empty")] = 0.99
+                refined[gsq] = probabilities_to_cell_observation(gsq, empty_vec, occupancy_threshold=occ_thr)
+                active_changed.discard(gsq)
 
             if not best_1ply_ok:
                 anom_sqs = sorted(active_changed | {
