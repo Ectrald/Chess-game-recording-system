@@ -63,6 +63,22 @@ class DecisionGate:
         top_hypo = ranked_hypotheses[0]
         top_slice = ranked_hypotheses[:5]
 
+        # 0. Explicit NO_MOVE hypothesis won competition -> scene returned to unchanged state
+        if top_hypo.move_uci == "0000" and top_hypo.total_score >= self.config.min_acceptance_score:
+            return DecisionResult(
+                status=DecisionStatus.NO_CHANGE,
+                accepted_hypothesis=None,
+                margin=max(
+                    0.0,
+                    round(top_hypo.total_score - ranked_hypotheses[1].total_score, 4),
+                )
+                if len(ranked_hypotheses) > 1
+                else 1.0,
+                rejection_reason="NO_MOVE hypothesis won; board position unchanged",
+                top_hypotheses=top_slice,
+                uncertain_squares=[],
+            )
+
         # Calculate confidence margin Delta
         if len(ranked_hypotheses) == 1:
             margin = 1.0

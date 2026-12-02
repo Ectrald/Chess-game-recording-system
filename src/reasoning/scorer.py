@@ -237,22 +237,64 @@ class MoveScorer:
             is_legal=True,
         )
 
+    def score_no_move_hypothesis(
+        self,
+        board: chess.Board,
+        focus_squares: List[str],
+        observation: BoardObservation,
+    ) -> MoveHypothesis:
+        """Scores the explicit NO_MOVE hypothesis (board remained unchanged) against observation."""
+        check_sqs = focus_squares if focus_squares else list(CHESS_SQUARES)
+        probs: List[float] = []
+        for sq_name in check_sqs:
+            cell = observation.cells.get(sq_name)
+            if cell is None or cell.is_occluded:
+                continue
+            sq_idx = chess.parse_square(sq_name)
+            expected_cls = board_square_to_piece_class(board, sq_idx)
+            p = max(0.0, min(1.0, float(cell.probabilities.get(expected_cls, 0.0))))
+            probs.append(p)
+
+        if probs:
+            arith = sum(probs) / len(probs)
+            gprod = 1.0
+            for p in probs:
+                gprod *= max(1e-3, p)
+            geom = gprod ** (1.0 / len(probs))
+            s_v = 0.25 * arith + 0.75 * geom
+        else:
+            s_v = 0.5
+
+        s_t = self._compute_temporal_score(check_sqs, observation)
+        s_g = max(0.0, min(1.0, observation.geometry_confidence))
+        p_o = self._compute_occlusion_penalty(check_sqs, observation)
+        raw_total = (
+            self.config.weight_visual * s_v
+            + self.config.weight_temporal * s_t
+            + self.config.weight_geometry * s_g
+            - self.config.weight_occlusion * p_o
+        )
+        total_score = max(0.0, min(1.0, raw_total))
+        return MoveHypothesis(
+            move_uci="0000",
+            move_san="NO_MOVE",
+            changed_squares=list(focus_squares),
+            score_visual=round(s_v, 4),
+            score_temporal=round(s_t, 4),
+            score_geometry=round(s_g, 4),
+            penalty_occlusion=round(p_o, 4),
+            total_score=round(total_score, 4),
+            is_legal=True,
+        )
+
     def rank_candidates(
         self,
         board: chess.Board,
         candidates: List[Tuple[chess.Move, List[str]]],
         observation: BoardObservation,
+        include_no_move: bool = False,
     ) -> List[MoveHypothesis]:
-        """Scores and ranks all candidate moves by composite likelihood S(m).
-
-        Args:
-            board: Authoritative board state.
-            candidates: List of (candidate_move, affected_squares) from CandidateGenerator.
-            observation: Current BoardObservation.
-
-        Returns:
-            Sorted list of MoveHypothesis in descending order of total_score.
-        """
+        """Scores and ranks all candidate moves by composite likelihood S(m)."""
         if not candidates:
             return []
 
@@ -260,6 +302,13 @@ class MoveScorer:
             self.score_hypothesis(board, move, affected, observation)
             for move, affected in candidates
         ]
+        if include_no_move:
+            focus_sqs: List[str] = []
+            for _, affected in candidates:
+                for sq in affected:
+                    if sq not in focus_sqs:
+                        focus_sqs.append(sq)
+            hypotheses.append(self.score_no_move_hypothesis(board, focus_sqs, observation))
 
         # Sort descending by total score, then visual score, then UCI
         hypotheses.sort(

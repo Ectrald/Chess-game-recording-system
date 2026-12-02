@@ -66,6 +66,7 @@ from src.reasoning.decision_gate import DecisionGate
 from src.reasoning.fsm import GameFSM
 from src.reasoning.game_state_manager import GameStateManager
 from src.reasoning.scorer import MoveScorer
+from src.reasoning.temporal_fusion import PostCommitVerifier
 from src.vision.board_localizer import (
     BaseBoardLocalizer,
     BoardGeometryTracker,
@@ -203,6 +204,7 @@ class SystemOrchestrator:
         self.candidate_generator = LegalMoveCandidateGenerator()
         self.move_scorer = MoveScorer(config=self.config.decision)
         self.decision_gate = DecisionGate(config=self.config.decision)
+        self.post_commit_verifier = PostCommitVerifier()
         self.state_manager = GameStateManager(on_move_committed=self._on_move_committed)
 
         self.fsm = GameFSM(
@@ -291,6 +293,7 @@ class SystemOrchestrator:
                 chess.Board(event.fen_before),
                 chess.Move.from_uci(event.move_uci),
             )
+            self.post_commit_verifier.register_commit(event, self._last_committed_move_squares)
         except Exception:
             self._last_committed_move_squares = []
         self._recovery_anomaly_since = None
@@ -859,6 +862,16 @@ class SystemOrchestrator:
             # -----------------------------------------------------------------
             prev_fsm = self.fsm.current_state
             fsm_state = self.fsm.update(observation)
+            if (
+                fsm_state == FSMState.STABLE
+                and self.config.temporal.auto_takeback_enabled
+                and self.post_commit_verifier.is_watching
+                and self.post_commit_verifier.check_observation(observation)
+            ):
+                if self.config.persistence.diagnostics.enabled and self.config.persistence.diagnostics.capture_on_auto_undo:
+                    self._capture_diagnostic_internal(trigger="auto_undo", sync=False)
+                self.rollback_move()
+                logger.warning("PostCommitVerifier executed audited Auto-Undo rollback.")
             if (
                 prev_fsm != FSMState.BOARD_LOST
                 and fsm_state == FSMState.BOARD_LOST

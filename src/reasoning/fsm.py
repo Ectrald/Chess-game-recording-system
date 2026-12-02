@@ -19,6 +19,7 @@ from src.core.datatypes import (
     DecisionStatus,
     FSMState,
 )
+from src.reasoning.temporal_fusion import TemporalBeliefAccumulator
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,9 @@ class GameFSM:
         self._last_decision: Optional[DecisionResult] = None
         self._last_timestamp: float = 0.0
         self._last_move_onset_sec: Optional[float] = None
+        self._belief_accumulator = TemporalBeliefAccumulator(
+            best_k=max(1, int(self.config.verifying_stable_frames))
+        )
 
     @property
     def current_state(self) -> FSMState:
@@ -269,16 +273,21 @@ class GameFSM:
                         and self.candidate_generator is not None
                         and self.scorer is not None
                     ):
+                        fused_obs = (
+                            self._belief_accumulator.fuse(list(self._verify_buffer))
+                            if len(self._verify_buffer) > 1
+                            else observation
+                        )
                         board = self.game_state_manager.current_board
-                        changed_sqs = self.candidate_generator.detect_changed_squares(board, observation)
+                        changed_sqs = self.candidate_generator.detect_changed_squares(board, fused_obs)
 
                         if not changed_sqs:
                             logger.info("Verification finished: no visual board changes detected; returning to STABLE")
-                            self._set_state(FSMState.STABLE, observation)
+                            self._set_state(FSMState.STABLE, fused_obs)
                         else:
-                            candidates = self.candidate_generator.generate_candidates(board, observation)
-                            ranked = self.scorer.rank_candidates(board, candidates, observation)
-                            decision = self.decision_gate.evaluate(ranked, observation)
+                            candidates = self.candidate_generator.generate_candidates(board, fused_obs)
+                            ranked = self.scorer.rank_candidates(board, candidates, fused_obs)
+                            decision = self.decision_gate.evaluate(ranked, fused_obs)
                             self._last_decision = decision
 
                             if decision.status == DecisionStatus.NO_CANDIDATE and changed_sqs:
@@ -290,30 +299,33 @@ class GameFSM:
 
                             if self.on_move_decision:
                                 try:
-                                    self.on_move_decision(decision, observation)
+                                    self.on_move_decision(decision, fused_obs)
                                 except Exception as exc:
                                     logger.error("Error in on_move_decision callback: %s", exc, exc_info=True)
 
-                            if decision.status == DecisionStatus.ACCEPTED and decision.accepted_hypothesis:
+                            if decision.status == DecisionStatus.NO_CHANGE:
+                                logger.info("Verification finished: NO_MOVE won; returning to STABLE")
+                                self._set_state(FSMState.STABLE, fused_obs)
+                            elif decision.status == DecisionStatus.ACCEPTED and decision.accepted_hypothesis:
                                 try:
                                     self.game_state_manager.commit(
                                         decision.accepted_hypothesis,
-                                        observation,
+                                        fused_obs,
                                         move_start_sec=self._last_move_onset_sec,
                                     )
                                     self._last_move_onset_sec = None
-                                    self._set_state(FSMState.STABLE, observation)
+                                    self._set_state(FSMState.STABLE, fused_obs)
                                 except Exception as exc:
                                     logger.error("Failed to commit accepted hypothesis %s: %s", decision.accepted_hypothesis.move_uci, exc)
-                                    self._set_state(FSMState.UNCERTAIN, observation)
+                                    self._set_state(FSMState.UNCERTAIN, fused_obs)
                             elif decision.status in (
                                 DecisionStatus.UNCERTAIN,
                                 DecisionStatus.REJECTED,
                                 DecisionStatus.NO_CANDIDATE,
                             ):
-                                self._set_state(FSMState.UNCERTAIN, observation)
+                                self._set_state(FSMState.UNCERTAIN, fused_obs)
                             else:
-                                self._set_state(FSMState.STABLE, observation)
+                                self._set_state(FSMState.STABLE, fused_obs)
                     else:
                         self._set_state(FSMState.STABLE, observation)
 
