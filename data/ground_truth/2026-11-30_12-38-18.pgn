@@ -1,0 +1,21 @@
+[Event "Primary Acceptance Benchmark Game (OTB + Chess.com Reference)"]
+[Site "Local Recording Stand"]
+[Date "2026.11.30"]
+[Round "1"]
+[White "White Player"]
+[Black "Black Player"]
+[Result "0-1"]
+[SourceVideo "data/benchmark_videos/2026-11-30 12-38-18.mp4"]
+[DurationSec "3888.48"]
+[VideoSpec "1920x1080@60fps (233309 frames, h264)"]
+[TotalPlies "106"]
+
+1. d4 Nf6 2. Nc3 g6 3. e4 d6 4. Nf3 Bg7 5. h3 O-O 6. Bd3 e5 7. d5 c6 8. Bg5 h6
+9. Bxf6 Qxf6 10. Qe2 b5 11. a3 c5 12. Nxb5 a6 13. Nc3 a5 14. a4 Ba6 15. Nb5 Qe7
+16. g4 c4 17. Bxc4 f5 18. Bd3 f4 19. h4 h5 20. gxh5 gxh5 21. Ng5 Bh6 22. Qxh5
+Rf6 23. Rg1 Kh8 24. O-O-O Nd7 25. Rg2 Nc5 26. b3 Nxd3+ 27. cxd3 Bxb5 28. axb5
+Rb8 29. Rdg1 Rg8 30. b6 Rb8 31. f3 Rxb6 32. Nf7+ Qxf7 33. Rg8+ Qxg8 34. Rxg8+
+Kxg8 35. Qe8+ Kg7 36. Qe7+ Kg6 37. Qe8+ Kg7 38. h5 Rf7 39. Kc2 Rbb7 40. Kc3
+Rfc7+ 41. Kd2 Rxb3 42. Qg6+ Kf8 43. Qxh6+ Rg7 44. Qxd6+ Kf7 45. Qe6+ Kf8 46.
+Qc8+ Ke7 47. d6+ Kxd6 48. Qf8+ Re7 49. Kc2 Rb7 50. Qf6+ Kd7 51. Qc6+ Kxc6 52.
+Kc3 Kd6 53. Kc4 Rec7# 0-1

@@ -1,0 +1,41 @@
+{
+  "benchmark_id": "primary_otb_2026_11_30",
+  "is_primary_acceptance_gate": true,
+  "video_path": "data/benchmark_videos/2026-11-30 12-38-18.mp4",
+  "pgn_path": "data/ground_truth/2026-11-30_12-38-18.pgn",
+  "video_metadata": {
+    "codec": "h264",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60.0,
+    "nb_frames": 233309,
+    "duration_sec": 3888.483333,
+    "size_bytes": 5470725242
+  },
+  "game_metadata": {
+    "total_plies": 106,
+    "total_full_moves": 53,
+    "result": "0-1",
+    "ends_in_checkmate": true,
+    "final_fen": "8/1rr5/3k4/p3p2P/2K1Pp2/3P1P2/8/8 w - - 4 54",
+    "special_moves": {
+      "kingside_castling": ["5... O-O (ply 10)"],
+      "queenside_castling": ["24. O-O-O (ply 47)"],
+      "checkmate": ["53... Rec7# (ply 106)"]
+    }
+  },
+  "acceptance_criteria": {
+    "required_move_accuracy_pct": 100.0,
+    "required_matched_plies": 106,
+    "max_false_commit_rate": 0.0,
+    "require_exact_final_fen": true,
+    "require_valid_journal_hash_chain": true
+  },
+  "processing_policy": {
+    "forbid_naive_full_60fps_scan": true,
+    "recommended_mode": "adaptive_two_pass_timeline_scanner",
+    "coarse_scan_fps": 1.5,
+    "window_replay_fps": 12.0,
+    "cache_activity_windows_json": true
+  }
+}
