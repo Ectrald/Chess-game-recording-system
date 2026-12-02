@@ -135,11 +135,15 @@ class GameFSM:
                 self.on_transition(old_state, new_state, observation)
 
     def _is_motion_present(self, observation: BoardObservation) -> bool:
+        if observation.tracking_metrics and observation.tracking_metrics.camera_moving:
+            return True
         if observation.motion_detected:
             return True
         if observation.motion_level >= self.config.motion_diff_threshold:
             return True
-        if observation.motion_metrics and observation.motion_metrics.is_motion_detected:
+        if observation.motion_metrics and (
+            observation.motion_metrics.is_motion_detected or observation.motion_metrics.camera_moving
+        ):
             return True
         return False
 

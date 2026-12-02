@@ -59,6 +59,9 @@ class MotionDetector:
         timestamp: float = 0.0,
         orientation: BoardOrientation = BoardOrientation.WHITE_BOTTOM,
         rois: Optional[Dict[str, CellROI]] = None,
+        valid_mask: Optional[np.ndarray] = None,
+        camera_motion_px: float = 0.0,
+        camera_moving: bool = False,
     ) -> MotionMetrics:
         """Analyzes motion between consecutive normalized board frames.
         
@@ -120,10 +123,20 @@ class MotionDetector:
         # Morphological closing to join sparse clusters
         binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, self._morph_kernel)
 
-        # Calculate raw global motion ratio
-        total_pixels = float(binary.size)
-        active_pixels = float(np.count_nonzero(binary))
-        raw_motion_score = active_pixels / total_pixels if total_pixels > 0 else 0.0
+        # Mask out invalid (out-of-frame BORDER_REPLICATE) pixels if provided
+        valid_pixel_ratio = 1.0
+        if valid_mask is not None and valid_mask.shape[:2] == binary.shape[:2]:
+            valid_bool = valid_mask > 0
+            valid_count = float(np.count_nonzero(valid_bool))
+            total_pixels = float(binary.size)
+            valid_pixel_ratio = valid_count / total_pixels if total_pixels > 0 else 1.0
+            binary = np.where(valid_bool, binary, 0).astype(np.uint8)
+            active_pixels = float(np.count_nonzero(binary))
+            raw_motion_score = active_pixels / valid_count if valid_count > 0 else 0.0
+        else:
+            total_pixels = float(binary.size)
+            active_pixels = float(np.count_nonzero(binary))
+            raw_motion_score = active_pixels / total_pixels if total_pixels > 0 else 0.0
 
         # Temporal smoothing via Exponential Moving Average (EMA)
         self.smoothed_motion_score = (
@@ -157,7 +170,7 @@ class MotionDetector:
         self.prev_gray = blurred
         self.prev_mean_lum = curr_mean
 
-        is_moving = self.smoothed_motion_score >= self.motion_threshold
+        is_moving = (self.smoothed_motion_score >= self.motion_threshold) or bool(camera_moving)
 
         return MotionMetrics(
             timestamp=timestamp,
@@ -166,4 +179,7 @@ class MotionDetector:
             square_motion_scores=square_scores,
             is_motion_detected=is_moving,
             motion_mask=binary,
+            camera_motion_px=max(0.0, float(camera_motion_px)),
+            camera_moving=bool(camera_moving),
+            valid_pixel_ratio=max(0.0, min(1.0, float(valid_pixel_ratio))),
         )

@@ -176,6 +176,57 @@ class TrainingConfig(BaseModel):
     experiment_name: str = Field(default="chess_piece_classification", description="MLflow experiment name")
 
 
+class TrackingConfig(BaseModel):
+    """Configuration for 3-layer planar chessboard tracking (LK + Keyframe AKAZE/ORB + Relocalize)."""
+    enabled: bool = Field(default=True, description="Enable continuous planar board tracking")
+    track_manual_corners: bool = Field(
+        default=True,
+        description="Track board even when initialized via manual corners",
+    )
+    grid_divisions: int = Field(default=4, ge=2, le=8, description="Stratified feature sampling grid (NxN)")
+    max_features_per_cell: int = Field(default=12, ge=3, le=40, description="Max Shi-Tomasi points per grid cell")
+    min_lk_inliers: int = Field(default=16, ge=6, le=200, description="Minimum homography inliers for locked state")
+    degraded_lk_inliers: int = Field(default=8, ge=4, le=100, description="Minimum inliers before declaring lost")
+    fb_max_error_px: float = Field(default=1.8, gt=0.1, le=10.0, description="Max forward-backward LK error (px)")
+    ransac_reproj_thresh_px: float = Field(default=3.0, gt=0.5, le=15.0, description="USAC_MAGSAC/RANSAC threshold (px)")
+    camera_moving_thresh_px: float = Field(
+        default=2.5,
+        ge=0.5,
+        le=30.0,
+        description="Median corner displacement (px/frame) indicating active camera motion",
+    )
+    jitter_deadzone_px: float = Field(
+        default=0.75,
+        ge=0.0,
+        le=5.0,
+        description="Sub-pixel deadzone below which corners stay anchored to avoid micro-jitter",
+    )
+    corner_ema_alpha: float = Field(
+        default=0.45,
+        ge=0.05,
+        le=1.0,
+        description="EMA smoothing factor when updating tracked corners",
+    )
+    keyframe_reanchor_interval: int = Field(
+        default=30,
+        ge=5,
+        le=300,
+        description="Calm frames between ORB/AKAZE anti-drift keyframe re-anchoring checks",
+    )
+    lost_grace_frames: int = Field(
+        default=4,
+        ge=1,
+        le=30,
+        description="Consecutive failed tracking frames before transitioning to lost",
+    )
+    rim_margin_ratio: float = Field(
+        default=0.18,
+        ge=0.0,
+        le=0.5,
+        description="Outer board rim expansion ratio included in planar tracking mask",
+    )
+
+
 class VisionConfig(BaseModel):
     """Configuration for visual perception, board normalization and piece classification."""
     target_board_size: int = Field(
@@ -205,6 +256,7 @@ class VisionConfig(BaseModel):
     localizer: LocalizerConfig = Field(default_factory=LocalizerConfig)
     orientation: OrientationConfig = Field(default_factory=OrientationConfig)
     hand_detector: HandDetectorConfig = Field(default_factory=HandDetectorConfig)
+    tracking: TrackingConfig = Field(default_factory=TrackingConfig)
     yolo_board_confidence: float = Field(
         default=0.50,
         ge=0.1,

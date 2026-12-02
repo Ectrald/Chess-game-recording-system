@@ -31,6 +31,49 @@ from src.core.datatypes import (
 logger = logging.getLogger(__name__)
 
 
+def build_raw_hand_mask(
+    image_shape: Tuple[int, int],
+    hand_detection: Optional[HandDetection],
+    dilate_px: int = 24,
+) -> Optional[np.ndarray]:
+    """Builds a binary hand mask in raw source-frame coordinates for planar tracker exclusion."""
+    if hand_detection is None or not hand_detection.is_hand_present:
+        return None
+    h, w = image_shape[:2]
+    mask = np.zeros((h, w), dtype=np.uint8)
+    drew = False
+
+    if hand_detection.landmarks:
+        pts = []
+        for lm in hand_detection.landmarks:
+            lx = int(round(float(lm[0]) * w)) if float(lm[0]) <= 1.5 else int(round(float(lm[0])))
+            ly = int(round(float(lm[1]) * h)) if float(lm[1]) <= 1.5 else int(round(float(lm[1])))
+            pts.append([max(0, min(w - 1, lx)), max(0, min(h - 1, ly))])
+        if len(pts) >= 3:
+            hull = cv2.convexHull(np.array(pts, dtype=np.int32))
+            cv2.fillConvexPoly(mask, hull, 255)
+            drew = True
+
+    if not drew and hand_detection.bounding_box is not None:
+        x1, y1, x2, y2 = hand_detection.bounding_box
+        cv2.rectangle(
+            mask,
+            (max(0, x1), max(0, y1)),
+            (min(w - 1, x2), min(h - 1, y2)),
+            255,
+            -1,
+        )
+        drew = True
+
+    if not drew:
+        return None
+    if dilate_px > 0:
+        k = max(3, int(dilate_px) | 1)
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+        mask = cv2.dilate(mask, kernel)
+    return mask
+
+
 def compute_occlusion_from_board_mask(
     board_mask: np.ndarray,
     rois: Optional[Dict[str, CellROI]] = None,

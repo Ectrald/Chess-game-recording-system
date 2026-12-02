@@ -72,11 +72,17 @@ from src.vision.board_localizer import (
     create_board_localizer,
 )
 from src.vision.corner_refinement import order_corners_canonical
-from src.vision.hand_detector import BaseHandDetector, MediaPipeHandDetector, create_hand_detector
+from src.vision.hand_detector import (
+    BaseHandDetector,
+    MediaPipeHandDetector,
+    build_raw_hand_mask,
+    create_hand_detector,
+)
 from src.vision.homography import GeometryTransformer
 from src.vision.motion_detector import MotionDetector
 from src.vision.occupancy_tracker import BoardOccupancyTracker
 from src.vision.orientation import OrientationResolver
+from src.vision.planar_tracker import PlanarBoardTracker
 from src.vision.roi_extractor import CellRoiExtractor
 
 logger = logging.getLogger(__name__)
@@ -210,6 +216,7 @@ class SystemOrchestrator:
         # Dynamic State Variables
         self._board_geometry: Optional[BoardGeometry] = None
         self.geometry_tracker = BoardGeometryTracker()
+        self.planar_tracker = PlanarBoardTracker(config=self.config.vision.tracking)
         self.occupancy_tracker = BoardOccupancyTracker()
         occ_model_path = Path(self.config.piece_classifier.model_path).parent / "occupancy_classifier.onnx"
         if self.config.piece_classifier.use_chessq_whole_board and self.whole_board_classifier.is_available:
@@ -461,43 +468,40 @@ class SystemOrchestrator:
             self._frame_counter += 1
 
             # -----------------------------------------------------------------
-            # Step 1: Board Localization & Drift Tracking (ADR-019)
+            # Step 1: Board Localization & Continuous Planar Tracking (Phase 2)
             # -----------------------------------------------------------------
             if self._board_geometry is None:
                 geom = self.board_localizer.locate(frame)
                 if geom is not None and geom.is_valid:
                     self._board_geometry = geom
                     self.geometry_tracker.reset()
+                    self.planar_tracker.set_keyframe(frame.image, geom.corners)
                     logger.info("Board geometry successfully locked: corners=%s", geom.corners)
             elif (
-                self.fsm.current_state in (FSMState.STABLE, FSMState.UNCERTAIN)
-                and not self._last_hand_detection.is_hand_present
-                and self.motion_detector.smoothed_motion_score < (self.config.temporal.motion_diff_threshold * 1.2)
+                self.config.vision.tracking.enabled
                 and self._board_geometry.inverse_homography is not None
-                and self._board_geometry.detection_method not in ("manual", "aruco", "synthetic")
-                and (self._frame_counter % max(1, self.config.temporal.drift_check_interval_frames) == 0)
-            ):
-                new_geom, drift_status = self.geometry_tracker.check_drift(
-                    frame,
-                    self._board_geometry,
-                    min_area_ratio=0.05,
+                and self._board_geometry.detection_method not in ("aruco", "synthetic")
+                and (
+                    self._board_geometry.detection_method != "manual"
+                    or self.config.vision.tracking.track_manual_corners
                 )
-                if drift_status == "updated" and new_geom is not None and new_geom.homography_matrix:
-                    h_old_inv = np.array(self._board_geometry.inverse_homography, dtype=np.float64)
-                    h_new = np.array(new_geom.homography_matrix, dtype=np.float64)
-                    self._reproject_reference_boards(h_old_inv, h_new)
-                    self._board_geometry = new_geom.model_copy(
-                        update={
-                            "orientation_calibrated": self._orientation_calibrated,
-                            "orientation": self._orientation,
-                        }
-                    )
-                    self._last_cell_obs = None
-                    self._last_stable_raw_obs = None
-                    self.fsm._verify_buffer.clear()
-                    self.motion_detector.reset()
-                    logger.info("Board geometry drift updated: corners=%s", new_geom.corners)
-                elif drift_status == "lost":
+            ):
+                raw_hand_mask = build_raw_hand_mask(frame.image.shape[:2], self._last_hand_detection)
+                allow_reanchor = (
+                    self.fsm.current_state == FSMState.STABLE
+                    and not self._last_hand_detection.is_hand_present
+                )
+                track_res = self.planar_tracker.update(
+                    frame=frame,
+                    current_geometry=self._board_geometry,
+                    hand_mask=raw_hand_mask,
+                    allow_keyframe_reanchor=allow_reanchor,
+                    min_area_ratio=0.03,
+                )
+                self._last_tracking_metrics = track_res.metrics
+                self._last_tracking_debug = track_res.debug
+
+                if track_res.metrics.tracker_state == "lost":
                     self._board_geometry = None
                     self._orientation_calibrated = False
                     self._last_cell_obs = None
@@ -508,7 +512,28 @@ class SystemOrchestrator:
                     self._pre_commit_warped_board = None
                     self.dino_change_detector.reset()
                     self.geometry_tracker.reset()
-                    logger.warning("Board geometry lost during drift tracking; requesting relocalization.")
+                    self.planar_tracker.reset()
+                    logger.warning("Planar board tracker lost board; requesting relocalization.")
+                elif track_res.updated and track_res.geometry is not None and track_res.geometry.homography_matrix:
+                    h_old_inv = np.array(self._board_geometry.inverse_homography, dtype=np.float64)
+                    h_new = np.array(track_res.geometry.homography_matrix, dtype=np.float64)
+                    self._reproject_reference_boards(h_old_inv, h_new)
+                    self._board_geometry = track_res.geometry.model_copy(
+                        update={
+                            "orientation_calibrated": self._orientation_calibrated,
+                            "orientation": self._orientation,
+                        }
+                    )
+                    if track_res.metrics.camera_moving:
+                        self.fsm._verify_buffer.clear()
+                        self.motion_detector.reset()
+                elif track_res.geometry is not None:
+                    self._board_geometry = track_res.geometry.model_copy(
+                        update={
+                            "orientation_calibrated": self._orientation_calibrated,
+                            "orientation": self._orientation,
+                        }
+                    )
 
             board_detected = self._board_geometry is not None
 
@@ -552,11 +577,15 @@ class SystemOrchestrator:
                 self._last_warped_board = warped
 
                 # Optical Motion Detection MUST run before delayed orientation calibration
+                cam_px = float(self._last_tracking_metrics.homography_delta_px) if self._last_tracking_metrics else 0.0
+                cam_mov = bool(self._last_tracking_metrics.camera_moving) if self._last_tracking_metrics else False
                 motion_metrics = self.motion_detector.process_board_image(
                     warped,
                     frame_id=frame.frame_id,
                     timestamp=frame.timestamp,
                     orientation=self._orientation,
+                    camera_motion_px=cam_px,
+                    camera_moving=cam_mov,
                 )
                 motion_detected = motion_metrics.is_motion_detected
                 motion_level = motion_metrics.global_motion_score
@@ -781,7 +810,9 @@ class SystemOrchestrator:
                     geometry_confidence=max(0.0, min(1.0, geom_conf)),
                     corners=self._board_geometry.corners,
                     geometry=self._board_geometry,
+                    motion_metrics=motion_metrics,
                     hand_detection=hand_detection,
+                    tracking_metrics=self._last_tracking_metrics,
                 )
             else:
                 # Board not yet located
@@ -1559,6 +1590,7 @@ class SystemOrchestrator:
         self._last_observation = None
         self._stable_warped_board = None
         self._stable_warped_history.clear()
+        self.planar_tracker.reset()
         self._pre_commit_warped_board = None
         self._last_committed_move_squares = []
         self._pending_two_ply_second_move = None
@@ -1624,6 +1656,8 @@ class SystemOrchestrator:
         self._stable_warped_board = warped.copy()
         self._stable_warped_history.clear()
         self._stable_warped_history.append(warped.copy())
+        if self._last_raw_frame is not None and self._board_geometry is not None:
+            self.planar_tracker.set_keyframe(self._last_raw_frame.image, self._board_geometry.corners)
 
     def manual_calibrate(self) -> bool:
         """Detects board geometry and calibrates orientation on the latest camera frame (works while paused)."""
