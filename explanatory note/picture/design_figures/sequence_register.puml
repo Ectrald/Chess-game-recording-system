@@ -1,67 +1,36 @@
 @startuml
+hide footbox
 skinparam monochrome true
 skinparam shadowing false
-skinparam backgroundColor white
-skinparam defaultFontName "DejaVu Sans"
-skinparam defaultFontSize 10
-skinparam ArrowFontSize 9
-skinparam NoteFontSize 9
-skinparam BoxPadding 5
-skinparam ParticipantPadding 8
-
-autonumber
-
-actor "Шахматист /\nОператор" as User
-participant "VideoAdapter" as VA
-participant "VisionContour" as Vision
-participant "TemporalFSM" as FSM
-participant "ChessSolver\n(python-chess)" as Solver
-participant "GameStateManager" as GSM
-participant "GameRepository\n(JSONL/PGN)" as Repo
-participant "StockfishWorker" as SF
-
-User -> VA : Старт сеанса(config)
-activate VA
-VA --> User : Сеанс инициализирован
-
-loop Обработка видеопотока до фиксации завершения хода
-  VA -> Vision : get_frame()
-  activate Vision
-  Vision -> Vision : локализация / маска руки / классификация 64 клеток
-  Vision --> FSM : BoardObservation(t)
-  deactivate Vision
-  activate FSM
-  FSM -> FSM : обновление автомата (STABLE -> MOVING -> SETTLING)
-  deactivate FSM
+skinparam sequenceMessageAlign center
+actor "Оператор" as Operator
+boundary "UI" as UI
+participant "VideoInput" as Video
+control "Orchestrator" as Orch
+control "VisionPipeline" as Vision
+control "MoveReasoning" as Reason
+entity "GameStateManager" as State
+database "EventRepository" as Repo
+queue "EngineService" as EngineService
+participant "Stockfish" as Stockfish
+Operator -> UI : запрос на запись партии
+UI -> Orch : startSession(config)
+loop для каждого видеокадра
+  Video -> Orch : кадр
+  Orch -> Vision : processFrame(frame)
+  Vision --> Orch : BoardObservation
+  Orch -> Reason : оценить состояние и кандидаты
+  Reason --> Orch : DecisionResult
 end
-
-note over FSM : Завершение дебаунсинга: переход в VERIFYING
-
-activate FSM
-FSM -> Solver : generate_legal_moves(FEN_t)
-activate Solver
-Solver --> FSM : список легальных ходов M(B_t)
-deactivate Solver
-
-FSM -> FSM : расчет правдоподобия S(m) и запаса margin >= Delta
-
-FSM -> GSM : commit_move(best_candidate, evidence)
-activate GSM
-GSM -> GSM : обновление позиции B_{t+1} (SAN, FEN)
-GSM -> Repo : append(MoveEvent, evidence)
-activate Repo
-Repo --> GSM : подтверждение записи
-deactivate Repo
-
-GSM -> SF : enqueue_analysis(FEN_t, FEN_{t+1})
-activate SF
-
-GSM --> User : ход зафиксирован (SAN, FEN)
-deactivate GSM
-deactivate FSM
-
-SF -> SF : асинхронный поиск лучшей линии (depth 20)
-SF -> Repo : сохранить_оценку(EngineAnalysis)
-deactivate SF
-
+alt ход подтверждён
+  Orch -> State : commitMove(move)
+  State -> Repo : append(MoveEvent)
+  State -> EngineService : enqueue(FEN)
+  EngineService -> Stockfish : position / go (UCI)
+  Stockfish --> EngineService : info / bestmove
+  EngineService --> UI : результат анализа
+  State --> UI : событие и новая позиция
+else ход не подтверждён
+  Orch --> UI : позиция не изменяется; запрос уточнения
+end
 @enduml

@@ -1,15 +1,20 @@
-digraph G {
-  graph [rankdir=LR, bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.5", fontname="DejaVu Sans"];
-  node [shape=box, style="filled", fillcolor="white", color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=10, margin="0.12,0.08"];
-  edge [color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=8, arrowsize=0.7];
-  a [label="Кадр"];
-  b [label="Детектор\nboard"];
-  c [label="Уточнение\nграниц"];
-  d [label="4 угла"];
-  e [label="Homography"];
-  f [label="640 × 640"];
-  g [label="8 × 8\nклеток"];
-  h [label="Проверка\nгеометрии"];
-  a -> b -> c -> d -> e -> f -> g -> h;
-  h -> b [label="качество низкое", style=dashed];
+digraph BoardPipeline {
+  graph [rankdir=TB, bgcolor="white", pad="0.16", nodesep="0.34", ranksep="0.38", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [fontname="DejaVu Sans", fontsize=18, color="#222222", fontcolor="#111111", penwidth=1.1, margin="0.18,0.12", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=15, color="#333333", fontcolor="#222222", arrowsize=0.68, penwidth=1.0];
+  start [shape=oval, label="Начало обработки кадра"];
+  input [shape=parallelogram, label="Видеокадр"];
+  locate [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Локализовать доску и уточнить четыре угла<BR ALIGN="CENTER"/>локализатор / CornerRefiner</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  corners [shape=diamond, label="Четыре угла\nопределены?", width=2.1, height=0.9];
+  retry [shape=box, label="Повторить поиск доски"];
+  transform [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Вычислить гомографию H<BR ALIGN="CENTER"/>и нормализовать изображение</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  roi [shape=box, label="Выделить области 64 клеток (ROI)"];
+  features [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Вычислить визуальные признаки<BR ALIGN="CENTER"/>BoardOccupancyTracker · MotionDetector<BR ALIGN="CENTER"/>HandDetector · PieceClassifier</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  output [shape=parallelogram, label="BoardObservation\nзанятость · движение · перекрытие · классы"];
+  finish [shape=oval, label="Передать наблюдение в контур регистрации"];
+  start -> input -> locate -> corners;
+  corners -> transform [label="да"];
+  corners -> retry [label="нет"];
+  retry -> locate;
+  transform -> roi -> features -> output -> finish;
 }

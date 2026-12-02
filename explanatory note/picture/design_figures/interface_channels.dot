@@ -1,0 +1,35 @@
+digraph Interfaces {
+  graph [rankdir=TB, bgcolor="white", pad="0.25", nodesep="0.40", ranksep="0.50", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [shape=component, fontname="DejaVu Sans", fontsize=10.3, color="#222222", fontcolor="#111111", penwidth=1.05, margin="0.17,0.11", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#333333", fontcolor="#222222", arrowsize=0.65, penwidth=0.9];
+  user [shape=plaintext, style="", fontsize=11, label="  o\n /|\\\n / \\\nОператор / аналитик"];
+  subgraph cluster_client {
+    label="Клиентские интерфейсы"; color="#777777"; style="rounded"; fontsize=11; fontname="DejaVu Sans"; margin=18;
+    web [label="Web UI\nFastAPI / REST / WebSocket"];
+    local [label="Local HUD\nOpenCV"];
+    cli [label="CLI\nrecord / audit / replay"];
+    {rank=same; web; local; cli;}
+  }
+  orch [label="SystemOrchestrator\nединая логика обработки", penwidth=1.25];
+  state [label="GameStateManager\nсостояние партии и история", penwidth=1.25];
+  subgraph cluster_storage {
+    label="Хранение"; color="#777777"; style="rounded"; fontsize=10; fontname="DejaVu Sans";
+    repo [shape=cylinder, label="JSONL Event Repository\nжурнал событий"];
+  }
+  subgraph cluster_analysis {
+    label="Аналитический контур"; color="#777777"; style="rounded"; fontsize=10; fontname="DejaVu Sans";
+    queue [label="AsyncEngineService\nочередь анализа"];
+    engine [label="Stockfish\nпротокол UCI"];
+    queue -> engine [label="UCI"];
+  }
+  user -> web [dir=none]; user -> local [dir=none]; user -> cli [dir=none];
+  web -> orch [label="HTTP / WebSocket"];
+  local -> orch [label="локальные команды"];
+  cli -> orch [label="сервисные команды"];
+  orch -> state [label="подтверждённые события"];
+  state -> repo [label="MoveEvent"];
+  state -> queue [label="FEN"];
+  {rank=same; repo; queue;}
+  queue -> web [style=dashed, label="результат анализа", constraint=false];
+  state -> web [style=dashed, label="состояние партии", constraint=false];
+}

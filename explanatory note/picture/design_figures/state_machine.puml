@@ -1,0 +1,30 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam state {
+  BackgroundColor White
+  BorderColor Black
+  FontSize 13
+}
+[*] --> IDLE
+state "Активный сеанс" as Active {
+  [*] --> LOCATING_BOARD
+  LOCATING_BOARD --> CALIBRATING : доска найдена
+  LOCATING_BOARD --> BOARD_LOST : тайм-аут
+  BOARD_LOST --> LOCATING_BOARD : повторный поиск
+  CALIBRATING --> STABLE : геометрия корректна
+  CALIBRATING --> LOCATING_BOARD : ошибка калибровки
+  STABLE --> MOVING : обнаружено движение
+  STABLE --> PAUSED : пауза
+  STABLE --> BOARD_LOST : доска не обнаружена
+  PAUSED --> LOCATING_BOARD : возобновление / повторная проверка положения доски
+  MOVING --> SETTLING : движение завершено
+  SETTLING --> VERIFYING : кадры стабилизированы
+  VERIFYING --> STABLE : ход принят
+  VERIFYING --> UNCERTAIN : неоднозначность
+  UNCERTAIN --> VERIFYING : новые данные / решение оператора
+}
+IDLE --> Active : запуск
+Active --> STOPPED : stopSession() из любого состояния
+STOPPED --> [*]
+@enduml

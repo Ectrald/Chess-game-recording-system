@@ -1,25 +1,41 @@
-digraph G {
-  graph [rankdir=LR, bgcolor="white", pad="0.2", nodesep="0.5", ranksep="0.7", fontname="DejaVu Sans"];
-  node [shape=ellipse, style="filled", fillcolor="white", color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=10];
-  edge [color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=8, arrowsize=0.7];
-  start [shape=circle, label="", width=0.18, fixedsize=true];
-  stable [label="STABLE"];
-  moving [label="MOVING"];
-  verifying [label="VERIFYING"];
-  uncertain [label="UNCERTAIN"];
-  lost [label="BOARD\nLOST"];
-  finish [shape=doublecircle, label="", width=0.22, fixedsize=true];
-
-  start -> stable;
-  stable -> moving [label="motion"];
-  moving -> verifying [label="motion stopped"];
-  verifying -> stable [label="position confirmed"];
-  verifying -> uncertain [label="conflict / low confidence"];
-  uncertain -> verifying [label="new evidence"];
-  uncertain -> stable [label="user confirms"];
-  stable -> lost [label="bad geometry"];
-  moving -> lost [label="bad geometry"];
-  verifying -> lost [label="bad geometry"];
-  lost -> stable [label="geometry restored"];
-  stable -> finish [label="end session"];
+digraph StateMachine {
+  graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.42", ranksep="0.65", splines=polyline, fontname="DejaVu Sans", fontsize=12, compound=true, outputorder=edgesfirst];
+  node [shape=box, style="rounded,filled", fillcolor="white", color="#222222", fontcolor="#111111", fontname="DejaVu Sans", fontsize=11, penwidth=1.15, margin="0.16,0.10"];
+  edge [fontname="DejaVu Sans", fontsize=9.5, color="#333333", fontcolor="#222222", arrowsize=0.7, penwidth=1.0];
+  initial [shape=circle, label="", width=0.16, height=0.16, fixedsize=true, style=filled, fillcolor="#222222"];
+  IDLE [label="IDLE\nожидание"];
+  STOPPED [label="STOPPED\nзавершение", peripheries=2];
+  initial -> IDLE;
+  subgraph cluster_active {
+    label="Активный сеанс"; color="#555555"; penwidth=1.2; style="rounded"; fontsize=12; fontname="DejaVu Sans"; margin=20;
+    LOCATING_BOARD [label="LOCATING_BOARD\nпоиск доски"];
+    CALIBRATING [label="CALIBRATING\nкалибровка"];
+    STABLE [label="STABLE\nустойчивая позиция"];
+    MOVING [label="MOVING\nдвижение фигуры"];
+    SETTLING [label="SETTLING\nстабилизация"];
+    VERIFYING [label="VERIFYING\nпроверка перехода"];
+    BOARD_LOST [label="BOARD_LOST\nдоска потеряна"];
+    PAUSED [label="PAUSED\nпауза"];
+    UNCERTAIN [label="UNCERTAIN\nнеоднозначность"];
+    stop_anchor [shape=point, label="", style=invis, width=0.02];
+    {rank=same; LOCATING_BOARD; BOARD_LOST;}
+    {rank=same; STABLE; PAUSED;}
+    {rank=same; VERIFYING; UNCERTAIN;}
+    LOCATING_BOARD -> CALIBRATING [label="доска найдена"];
+    LOCATING_BOARD -> BOARD_LOST [label="тайм-аут"];
+    BOARD_LOST -> LOCATING_BOARD [label="повторный поиск", constraint=false];
+    CALIBRATING -> STABLE [label="геометрия корректна"];
+    CALIBRATING -> LOCATING_BOARD [label="ошибка калибровки", constraint=false];
+    STABLE -> MOVING [label="обнаружено движение"];
+    STABLE -> PAUSED [label="пауза"];
+    STABLE -> BOARD_LOST [label="доска не обнаружена", constraint=false];
+    PAUSED -> LOCATING_BOARD [label="возобновление / повторная проверка", constraint=false];
+    MOVING -> SETTLING [label="движение завершено"];
+    SETTLING -> VERIFYING [label="кадры стабилизированы"];
+    VERIFYING -> STABLE [label="ход принят", constraint=false];
+    VERIFYING -> UNCERTAIN [label="результат неоднозначен"];
+    UNCERTAIN -> VERIFYING [label="новые данные / решение оператора", constraint=false];
+    stop_anchor -> STOPPED [label="stopSession() из любого состояния", minlen=2];
+  }
+  IDLE -> LOCATING_BOARD [label="запуск", lhead=cluster_active];
 }

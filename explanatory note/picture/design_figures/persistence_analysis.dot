@@ -1,0 +1,22 @@
+digraph PersistenceAnalysis {
+  graph [rankdir=TB, bgcolor="white", pad="0.20", nodesep="0.40", ranksep="0.48", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [fontname="DejaVu Sans", fontsize=17, color="#222222", fontcolor="#111111", penwidth=1.0, margin="0.19,0.13", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=14.5, color="#333333", fontcolor="#222222", arrowsize=0.6, penwidth=0.9];
+
+  event [shape=parallelogram, label="Подтверждённый MoveEvent\nFEN до / после, SAN / UCI"];
+  serialize [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="11"><TR><TD WIDTH="9" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">JSONLEventRepository<BR ALIGN="CENTER"/>сериализация события в JSONL</TD><TD WIDTH="9" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  hash [shape=box, label="SHA-256\nсвязывание записи с предыдущей"];
+  journal [shape=cylinder, label="Журнал событий\nJSONL"];
+  recovery [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="11"><TR><TD WIDTH="9" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">RecoveryManager<BR ALIGN="CENTER"/>проверка целостности и<BR ALIGN="CENTER"/>обработка неполного хвоста</TD><TD WIDTH="9" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  restored [shape=parallelogram, label="Восстановленное состояние партии"];
+  queue [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="11"><TR><TD WIDTH="9" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">AsyncEngineService<BR ALIGN="CENTER"/>ограниченная очередь</TD><TD WIDTH="9" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  worker [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="11"><TR><TD WIDTH="9" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Рабочий поток<BR ALIGN="CENTER"/>запрос к Stockfish по UCI</TD><TD WIDTH="9" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  engine [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="11"><TR><TD WIDTH="9" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Stockfish<BR ALIGN="CENTER"/>внешний шахматный движок</TD><TD WIDTH="9" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  result [shape=parallelogram, label="Результат анализа\nоценка и вариант продолжения"];
+
+  event -> serialize -> hash -> journal;
+  journal -> recovery [style=dashed, label="чтение при запуске"];
+  recovery -> restored;
+  event -> queue [style=dashed, label="независимое задание"];
+  queue -> worker -> engine -> result;
+}

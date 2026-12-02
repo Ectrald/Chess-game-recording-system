@@ -2,7 +2,11 @@
 
 \begin{document}
 
+% Титульный лист и следующая за ним страница могут иметь одинаковый номер;
+% отключаем якорь только для титульного листа, чтобы избежать дублирования PDF-меток.
+\hypersetup{pageanchor=false}
 \input{cource/cource_title.tex}
+\hypersetup{pageanchor=true}
 
 %\input{cource/course_task.tex}
 

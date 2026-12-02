@@ -1,0 +1,19 @@
+digraph Modules {
+  graph [rankdir=TB, bgcolor="white", pad="0.20", nodesep="0.34", ranksep="0.44", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [shape=folder, style="filled", fillcolor="white", color="#222222", fontcolor="#111111", fontname="DejaVu Sans", fontsize=9.5, penwidth=0.9, margin="0.13,0.09"];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#333333", fontcolor="#222222", arrowsize=0.6, penwidth=0.9];
+  orch [shape=component, label="orchestrator.py\nкоординация обработки", fontsize=10.5, penwidth=1.2];
+  core [label="core\nтипы данных и конфигурация"];
+  vision [label="vision\nвидео и геометрия доски"];
+  ml [label="ml\nклассификация и признаки"];
+  reason [label="reasoning\nгенерация и проверка ходов"];
+  persist [label="persistence\nжурнал и восстановление"];
+  analysis [label="analysis\nасинхронный анализ Stockfish"];
+  ui [label="ui\nAPI, HUD и CLI"];
+  {rank=same; core; vision; ui;}
+  {rank=same; ml; reason;}
+  {rank=same; persist; analysis;}
+  orch -> core; orch -> vision; orch -> ui;
+  vision -> ml -> reason;
+  reason -> persist; reason -> analysis;
+}

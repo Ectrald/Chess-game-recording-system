@@ -1,0 +1,23 @@
+@startdot
+digraph RecognitionImplementation {
+  graph [rankdir=TB, bgcolor="white", pad="0.16", nodesep="0.34", ranksep="0.38", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [fontname="DejaVu Sans", fontsize=18, color="#222222", fontcolor="#111111", penwidth=1.1, margin="0.18,0.12", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=15, color="#333333", fontcolor="#222222", arrowsize=0.68, penwidth=1.0];
+  start [shape=oval, label="Начало обработки"];
+  input [shape=parallelogram, label="Видеокадр"];
+  localize [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Локализовать доску и уточнить углы<BR ALIGN="CENTER"/>CoarseToFine / PureHough / Manual<BR ALIGN="CENTER"/>CornerRefiner</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  found [shape=diamond, label="Углы\nопределены?", width=2.0, height=0.88];
+  retry [shape=box, label="Повторить локализацию"];
+  geometry [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Вычислить гомографию<BR ALIGN="CENTER"/>и определить ориентацию доски</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  roi [shape=box, label="Нормализовать доску и выделить 64 ROI"];
+  classify [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Выполнить анализ клеток<BR ALIGN="CENTER"/>BoardOccupancyTracker · MotionDetector<BR ALIGN="CENTER"/>HandDetector · PieceClassifier</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  combine [shape=box, label="Объединить результаты и рассчитать достоверность"];
+  output [shape=parallelogram, label="BoardObservation\nпризнаки и оценки"];
+  finish [shape=oval, label="Передать наблюдение далее"];
+  start -> input -> localize -> found;
+  found -> geometry [label="да"];
+  found -> retry [label="нет"];
+  retry -> localize;
+  geometry -> roi -> classify -> combine -> output -> finish;
+}
+@enddot

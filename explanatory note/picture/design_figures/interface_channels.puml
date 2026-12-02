@@ -1,0 +1,31 @@
+@startuml
+ top to bottom direction
+ skinparam monochrome true
+ skinparam shadowing false
+ skinparam componentStyle uml2
+ skinparam packageStyle rectangle
+ skinparam linetype ortho
+ actor "Оператор / аналитик" as User
+ package "Клиентские интерфейсы" {
+   component "Web UI\nFastAPI / REST / WebSocket" as Web
+   component "Local HUD\nOpenCV" as Local
+   component "CLI\nrecord / audit / replay" as CLI
+ }
+ component "SystemOrchestrator\nединая логика обработки" as Orch
+ component "GameStateManager\nсостояние партии и история" as State
+ database "JSONL Event Repository\nжурнал событий" as Repo
+ queue "AsyncEngineService\nочередь анализа" as Async
+ component "Stockfish\nпротокол UCI" as Engine
+ User --> Web
+ User --> Local
+ User --> CLI
+ Web --> Orch : HTTP / WebSocket
+ Local --> Orch : локальные команды
+ CLI --> Orch : сервисные команды
+ Orch --> State : подтверждённые события
+ State --> Repo : MoveEvent
+ State --> Async : FEN
+ Async --> Engine : UCI
+ Async --> Web : результат анализа
+ State --> Web : состояние партии
+@enduml

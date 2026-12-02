@@ -68,12 +68,6 @@ MediaPipe: A Framework for Perceiving and Processing Reality~/ Camillo~Lugaresi
   [et~al.]~// Third Workshop on Computer Vision for AR/VR at CVPR. ---
 \newblock 2019. \BibUrl{ https://arxiv.org/abs/1906.08172}.
 
-\bibitem{Fiekas2024}
-\selectlanguageifdefined{english}
-\BibEmph{Fiekas,~Niklas}. python-chess: A Chess Library for Python with Move
-  Generation, Validation and PGN/FEN Support. ---
-\newblock 2024. \BibUrl{ https://python-chess.readthedocs.io/en/latest/}.
-
 \bibitem{FIDE2023}
 \selectlanguageifdefined{english}
 \BibEmph{{FIDE}}. FIDE Laws of Chess Taking Effect from 1 January 2023. ---
@@ -95,6 +89,12 @@ MediaPipe: A Framework for Perceiving and Processing Reality~/ Camillo~Lugaresi
 \BibEmph{Romstad,~Tord}. Stockfish: Open Source Chess Engine. ---
 \newblock 2024. \BibUrl{ https://stockfishchess.org/}.
 
+\bibitem{Fiekas2024}
+\selectlanguageifdefined{english}
+\BibEmph{Fiekas,~Niklas}. python-chess: A Chess Library for Python with Move
+  Generation, Validation and PGN/FEN Support. ---
+\newblock 2024. \BibUrl{ https://python-chess.readthedocs.io/en/latest/}.
+
 \bibitem{Fischler1981}
 \selectlanguageifdefined{english}
 \BibEmph{Fischler,~Martin~A.} Random Sample Consensus: A Paradigm for Model
@@ -105,12 +105,6 @@ MediaPipe: A Framework for Perceiving and Processing Reality~/ Camillo~Lugaresi
 \newblock Vol.~24, no.~6. ---
 \newblock Pp.~381--395. \BibUrl{ https://doi.org/10.1145/358669.358692}.
 
-\bibitem{ONNXRuntime2021}
-\selectlanguageifdefined{english}
-\BibEmph{{Microsoft Corporation}}. ONNX Runtime: Cross-Platform, High
-  Performance ML Inferencing and Training Accelerator. ---
-\newblock 2021. \BibUrl{ https://onnxruntime.ai/}.
-
 \bibitem{Paszke2019}
 \selectlanguageifdefined{english}
 PyTorch: An Imperative Style, High-Performance Deep Learning Library~/
@@ -119,5 +113,11 @@ PyTorch: An Imperative Style, High-Performance Deep Learning Library~/
 \newblock Vol.~32. ---
 \newblock 2019. ---
 \newblock Pp.~8024--8035. \BibUrl{ https://pytorch.org/}.
+
+\bibitem{ONNXRuntime2021}
+\selectlanguageifdefined{english}
+\BibEmph{{Microsoft Corporation}}. ONNX Runtime: Cross-Platform, High
+  Performance ML Inferencing and Training Accelerator. ---
+\newblock 2021. \BibUrl{ https://onnxruntime.ai/}.
 
 \end{thebibliography}

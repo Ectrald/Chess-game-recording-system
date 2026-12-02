@@ -11,7 +11,7 @@
 \usepackage[square,numbers,sort&compress]{natbib}
 %\usepackage{cite}
 %\usepackage{times}
-\usefont{T2A}{ftm}{m}{sl}
+% Используется стандартное семейство шрифтов LaTeX с поддержкой кириллицы.
 \setlength{\bibsep}{0em}
 \PassOptionsToPackage{hyphens}{url}
 
@@ -46,7 +46,7 @@
 \usepackage{indentfirst}
 \setlength{\parindent}{\fivecharsapprox} 
 
-\usepackage{lscape}
+\usepackage{float}
 \usepackage[left=3cm,top=2.0cm,right=1.5cm,bottom=2.7cm]{geometry}
 
 \frenchspacing
@@ -164,7 +164,38 @@
 \DeclareCaptionLabelSeparator{stb}{~--~}
 \captionsetup{labelsep=stb}
 \captionsetup[figure]{labelformat=stbfigure, justification=centering, font={small}}
-\captionsetup[listing]{labelformat=stblisting,justification=centering, font={small}}
+
+% Диаграммы размещаются на отдельных страницах формата A4 книжной ориентации.
+% Широкая диаграмма поворачивается на 90 градусов вместе с подписью внутри
+% печатной области, поэтому физический размер листа всегда остаётся A4
+% (210 x 297 мм) и диаграмма не выходит за его границы.
+\newlength{\DiagramMaxWidth}
+\newlength{\DiagramMaxHeight}
+\AtBeginDocument{%
+  \setlength{\DiagramMaxWidth}{\textwidth}%
+  \setlength{\DiagramMaxHeight}{\textheight}%
+}
+\newcommand{\LandscapeDiagram}[3]{%
+  \clearpage
+  \begin{sidewaysfigure}[p]
+    \centering
+    \includegraphics[width=0.94\DiagramMaxHeight,height=0.90\DiagramMaxWidth,keepaspectratio]{#1}
+    \caption{#2}
+    \label{#3}
+  \end{sidewaysfigure}
+  \clearpage
+}
+\newcommand{\PortraitDiagram}[3]{%
+  \clearpage
+  \thispagestyle{plain}
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.97\textwidth,height=0.86\textheight,keepaspectratio]{#1}
+    \caption{#2}
+    \label{#3}
+  \end{figure}
+  \clearpage
+}
 % сказали что надо слева
 % \captionsetup[table]{labelformat=stbtable, justification=centering, font={small}}
 \captionsetup[table]{labelformat=stbtable, justification=raggedright,singlelinecheck=false, font={small}}
@@ -243,7 +274,6 @@
 
 \usepackage{siunitx}
 \sisetup{
-  binary-units = true,
   output-decimal-marker = {,},
   per-mode = symbol,
   range-phrase = --,

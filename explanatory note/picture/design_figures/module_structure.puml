@@ -1,0 +1,25 @@
+@startuml
+ top to bottom direction
+ skinparam monochrome true
+ skinparam shadowing false
+ skinparam packageStyle rectangle
+ skinparam componentStyle uml2
+ skinparam linetype ortho
+ package "src" {
+   component "orchestrator.py\nкоординация обработки" as Orch
+   package "core" { component "типы данных\nи конфигурация" as Core }
+   package "vision" { component "видео и\nгеометрия доски" as Vision }
+   package "ml" { component "классификация\nи признаки" as ML }
+   package "reasoning" { component "генерация и\nпроверка ходов" as Reason }
+   package "persistence" { component "журнал и\nвосстановление" as Persist }
+   package "analysis" { component "асинхронный анализ\nStockfish" as Analysis }
+   package "ui" { component "API, HUD\nи CLI" as UI }
+ }
+Orch --> Core
+Orch --> Vision
+Vision --> ML
+ML --> Reason
+Reason --> Persist
+Reason --> Analysis
+Orch --> UI
+@enduml

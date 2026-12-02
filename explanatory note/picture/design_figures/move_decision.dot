@@ -1,21 +1,26 @@
-digraph G {
-  graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.5", fontname="DejaVu Sans"];
-  node [shape=box, style="filled", fillcolor="white", color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=10, margin="0.12,0.08"];
-  edge [color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=8, arrowsize=0.7];
-  obs [label="Устойчивое\nнаблюдение"];
-  ch [label="Изменившиеся\nклетки"];
-  legal [label="Legal moves\nтекущей позиции"];
-  cand [label="Кандидаты,\nобъясняющие изменения"];
-  score [label="Расчёт S(m)\nvisual + temporal + geometry"];
-  margin [shape=diamond, label="Запас между\nкандидатами достаточен?", style="filled", fillcolor="white"];
-  accept [label="Принять ход\nобновить FEN/PGN"];
-  retry [label="UNCERTAIN\nполучить новые данные"];
-  obs -> ch;
-  obs -> score;
-  legal -> cand;
-  ch -> cand;
-  cand -> score;
-  score -> margin;
-  margin -> accept [label="да"];
-  margin -> retry [label="нет"];
+digraph MoveDecision {
+  graph [rankdir=TB, bgcolor="white", pad="0.16", nodesep="0.36", ranksep="0.40", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [fontname="DejaVu Sans", fontsize=18, color="#222222", fontcolor="#111111", penwidth=1.1, margin="0.18,0.12", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=15, color="#333333", fontcolor="#222222", arrowsize=0.68, penwidth=1.0];
+  start [shape=oval, label="Начало проверки хода"];
+  input [shape=parallelogram, label="BoardObservation и GameState"];
+  candidates [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Построить кандидатов и проверить правила<BR ALIGN="CENTER"/>CandidateGenerator · python-chess</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  found [shape=diamond, label="Есть допустимый\nкандидат?", width=2.15, height=0.92];
+  score [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Оценить кандидата и проверить пороги<BR ALIGN="CENTER"/>MoveScorer · DecisionGate</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  accepted [shape=diamond, label="Решение однозначно\nи пороги соблюдены?", width=2.55, height=1.00];
+  commit [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9"><TR><TD WIDTH="8" SIDES="R" BORDER="1"></TD><TD ALIGN="CENTER">Повторно проверить и зафиксировать ход<BR ALIGN="CENTER"/>GameStateManager</TD><TD WIDTH="8" SIDES="L" BORDER="1"></TD></TR></TABLE>>];
+  event [shape=parallelogram, label="MoveEvent\nSAN / UCI / FEN до и после"];
+  manual [shape=trapezium, label="Оператор уточняет\nнеоднозначную ситуацию"];
+  reject [shape=parallelogram, label="REJECTED / NO_CANDIDATE\nофициальная позиция не меняется"];
+  finish [shape=oval, label="Завершение проверки"];
+  start -> input -> candidates -> found;
+  found -> score [label="да"];
+  found -> reject [label="нет"];
+  score -> accepted;
+  accepted -> commit [label="да"];
+  accepted -> manual [label="неоднозначно"];
+  accepted -> reject [label="нет"];
+  commit -> event -> finish;
+  manual -> input [style=dashed, label="повторное наблюдение"];
+  reject -> finish;
 }

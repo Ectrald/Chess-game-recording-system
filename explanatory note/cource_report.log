@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.11.10)  28 NOV 2026 13:56
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.11.10)  28 NOV 2026 18:42
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -519,14 +519,6 @@ Package: natbib 2010/09/13 8.31b (PWD, AO)
 LaTeX Info: Redefining \cite on input line 694.
 \c@NAT@ctr=\count310
 )
-LaTeX Font Info:    Trying to load font information for T2A+ftm on input line 1
-4.
-LaTeX Font Info:    No file T2Aftm.fd. on input line 14.
-
-
-LaTeX Font Warning: Font shape `T2A/ftm/m/sl' undefined
-(Font)              using `T2A/cmr/m/n' instead on input line 14.
-
 (/usr/share/texmf-dist/tex/latex/hyphenat/hyphenat.sty
 Package: hyphenat 2009/09/02 v2.3c hyphenation utilities
 \langwohyphens=\language14
@@ -576,32 +568,23 @@ LaTeX Info: Redefining \microtypesetup on input line 3065.
 (/usr/share/texmf-dist/tex/latex/tools/indentfirst.sty
 Package: indentfirst 2023/07/02 v1.03 Indent first paragraph (DPC)
 )
-(/usr/share/texmf-dist/tex/latex/graphics/lscape.sty
-Package: lscape 2020/05/28 v3.02 Landscape Pages (DPC)
-
-(/usr/share/texmf-dist/tex/latex/graphics/graphics.sty
-Package: graphics 2024/08/06 v1.4g Standard LaTeX Graphics (DPC,SPQR)
-
-(/usr/share/texmf-dist/tex/latex/graphics/trig.sty
-Package: trig 2023/12/02 v1.11 sin cos tan (DPC)
+(/usr/share/texmf-dist/tex/latex/float/float.sty
+Package: float 2001/11/08 v1.3d Float enhancements (AL)
+\c@float@type=\count313
+\float@exts=\toks22
+\float@box=\box100
+\@float@everytoks=\toks23
+\@floatcapt=\box101
 )
-(/usr/share/texmf-dist/tex/latex/graphics-cfg/graphics.cfg
-File: graphics.cfg 2016/06/04 v1.11 sample graphics configuration
-)
-Package graphics Info: Driver file: pdftex.def on input line 106.
-
-(/usr/share/texmf-dist/tex/latex/graphics-def/pdftex.def
-File: pdftex.def 2025/09/29 v1.2d Graphics/color driver for pdftex
-)))
 (/usr/share/texmf-dist/tex/latex/geometry/geometry.sty
 Package: geometry 2020/01/02 v5.9 Page Geometry
 
 (/usr/share/texmf-dist/tex/generic/iftex/ifvtex.sty
 Package: ifvtex 2019/10/25 v1.7 ifvtex legacy package. Use iftex instead.
 )
-\Gm@cnth=\count313
-\Gm@cntv=\count314
-\c@Gm@tempcnt=\count315
+\Gm@cnth=\count314
+\Gm@cntv=\count315
+\c@Gm@tempcnt=\count316
 \Gm@bindingoffset=\dimen165
 \Gm@wd@mp=\dimen166
 \Gm@odd@mp=\dimen167
@@ -610,17 +593,17 @@ Package: ifvtex 2019/10/25 v1.7 ifvtex legacy package. Use iftex instead.
 \Gm@layoutheight=\dimen170
 \Gm@layouthoffset=\dimen171
 \Gm@layoutvoffset=\dimen172
-\Gm@dimlist=\toks22
+\Gm@dimlist=\toks24
 )
 (/usr/share/texmf-dist/tex/latex/bigfoot/perpage.sty
 Package: perpage 2014/10/25 2.0 Reset/sort counters per page
-\c@abspage=\count316
+\c@abspage=\count317
 )
-\c@pp@a@footnote=\count317
+\c@pp@a@footnote=\count318
 
 (/usr/share/texmf-dist/tex/latex/footmisc/footmisc.sty
 Package: footmisc 2025/05/09 v7.0b a miscellany of footnote facilities
-\FN@temptoken=\toks23
+\FN@temptoken=\toks25
 \footnotemargin=\dimen173
 Package footmisc Info: Declaring symbol style bringhurst on input line 549.
 Package footmisc Info: Declaring symbol style chicago on input line 557.
@@ -663,8 +646,8 @@ Package tocloft Info: The document has chapter divisions on input line 51.
 \cftbeforefigskip=\skip86
 \cftfigindent=\skip87
 \cftfignumwidth=\skip88
-\c@lofdepth=\count318
-\c@lotdepth=\count319
+\c@lofdepth=\count319
+\c@lotdepth=\count320
 \cftbeforelottitleskip=\skip89
 \cftafterlottitleskip=\skip90
 \cftbeforetabskip=\skip91
@@ -688,10 +671,25 @@ Package: fancyhdr 2025/02/07 v5.2 Extensive control of page headers and footers
 \f@nch@widthL=\skip105
 \f@nch@widthC=\skip106
 \f@nch@widthR=\skip107
-\@temptokenb=\toks24
+\@temptokenb=\toks26
 )
 (/usr/share/texmf-dist/tex/latex/graphics/graphicx.sty
 Package: graphicx 2024/12/31 v1.2e Enhanced LaTeX Graphics (DPC,SPQR)
+
+(/usr/share/texmf-dist/tex/latex/graphics/graphics.sty
+Package: graphics 2024/08/06 v1.4g Standard LaTeX Graphics (DPC,SPQR)
+
+(/usr/share/texmf-dist/tex/latex/graphics/trig.sty
+Package: trig 2023/12/02 v1.11 sin cos tan (DPC)
+)
+(/usr/share/texmf-dist/tex/latex/graphics-cfg/graphics.cfg
+File: graphics.cfg 2016/06/04 v1.11 sample graphics configuration
+)
+Package graphics Info: Driver file: pdftex.def on input line 106.
+
+(/usr/share/texmf-dist/tex/latex/graphics-def/pdftex.def
+File: pdftex.def 2025/09/29 v1.2d Graphics/color driver for pdftex
+))
 \Gin@req@height=\dimen174
 \Gin@req@width=\dimen175
 )
@@ -710,16 +708,17 @@ Package: caption3 2023/07/31 v2.4d caption3 kernel (AR)
 \caption@hangindent=\dimen183
 Package caption Info: Standard document class detected.
 )
-\c@caption@flags=\count320
-\c@continuedfloat=\count321
+\c@caption@flags=\count321
+\c@continuedfloat=\count322
+Package caption Info: float package is loaded.
 Package caption Info: hyperref package is loaded.
 )
 (/usr/share/texmf-dist/tex/latex/caption/subcaption.sty
 Package: subcaption 2023/07/28 v1.6b Sub-captions (AR)
 Package caption Info: New subtype `subfigure' on input line 238.
-\c@subfigure=\count322
+\c@subfigure=\count323
 Package caption Info: New subtype `subtable' on input line 238.
-\c@subtable=\count323
+\c@subtable=\count324
 )
 (/usr/share/texmf-dist/tex/latex/graphics/rotating.sty
 Package: rotating 2025/01/14 v2.16e rotated objects in LaTeX
@@ -727,26 +726,29 @@ Package: rotating 2025/01/14 v2.16e rotated objects in LaTeX
 (/usr/share/texmf-dist/tex/latex/base/ifthen.sty
 Package: ifthen 2024/03/16 v1.1e Standard LaTeX ifthen package (DPC)
 )
-\c@r@tfl@t=\count324
+\c@r@tfl@t=\count325
 \rotFPtop=\skip108
 \rotFPbot=\skip109
-\rot@float@box=\box100
-\rot@mess@toks=\toks25
+\rot@float@box=\box102
+\rot@mess@toks=\toks27
 )
+\DiagramMaxWidth=\skip110
+\DiagramMaxHeight=\skip111
+
 (/usr/share/texmf-dist/tex/latex/tools/calc.sty
 Package: calc 2025/03/01 v4.3b Infix arithmetic (KKT,FJ)
-\calc@Acount=\count325
-\calc@Bcount=\count326
+\calc@Acount=\count326
+\calc@Bcount=\count327
 \calc@Adimen=\dimen184
 \calc@Bdimen=\dimen185
-\calc@Askip=\skip110
-\calc@Bskip=\skip111
+\calc@Askip=\skip112
+\calc@Bskip=\skip113
 LaTeX Info: Redefining \setlength on input line 86.
 LaTeX Info: Redefining \addtolength on input line 87.
-\calc@Ccount=\count327
-\calc@Cskip=\skip112
+\calc@Ccount=\count328
+\calc@Cskip=\skip114
 )
-\lengthWordWhere=\skip113
+\lengthWordWhere=\skip115
 
 (/usr/share/texmf-dist/tex/latex/tools/tabularx.sty
 Package: tabularx 2023/12/11 v2.12a `tabularx' package (DPC)
@@ -754,24 +756,24 @@ Package: tabularx 2023/12/11 v2.12a `tabularx' package (DPC)
 (/usr/share/texmf-dist/tex/latex/tools/array.sty
 Package: array 2025/09/25 v2.6n Tabular extension package (FMi)
 \col@sep=\dimen186
-\ar@mcellbox=\box101
+\ar@mcellbox=\box103
 \extrarowheight=\dimen187
-\NC@list=\toks26
-\extratabsurround=\skip114
-\backup@length=\skip115
-\ar@cellbox=\box102
+\NC@list=\toks28
+\extratabsurround=\skip116
+\backup@length=\skip117
+\ar@cellbox=\box104
 )
 \TX@col@width=\dimen188
 \TX@old@table=\dimen189
 \TX@old@col=\dimen190
 \TX@target=\dimen191
 \TX@delta=\dimen192
-\TX@cols=\count328
-\TX@ftn=\toks27
+\TX@cols=\count329
+\TX@ftn=\toks29
 )
 (/usr/share/texmf-dist/tex/latex/amsmath/amsmath.sty
 Package: amsmath 2025/07/09 v2.17z AMS math features
-\@mathmargin=\skip116
+\@mathmargin=\skip118
 
 For additional information on amsmath, use the `?' option.
 (/usr/share/texmf-dist/tex/latex/amsmath/amstext.sty
@@ -779,7 +781,7 @@ Package: amstext 2024/11/17 v2.01 AMS text
 
 (/usr/share/texmf-dist/tex/latex/amsmath/amsgen.sty
 File: amsgen.sty 1999/11/30 v2.0 generic functions
-\@emptytoks=\toks28
+\@emptytoks=\toks30
 \ex@=\dimen193
 ))
 (/usr/share/texmf-dist/tex/latex/amsmath/amsbsy.sty
@@ -789,19 +791,19 @@ Package: amsbsy 1999/11/29 v1.2d Bold Symbols
 (/usr/share/texmf-dist/tex/latex/amsmath/amsopn.sty
 Package: amsopn 2022/04/08 v2.04 operator names
 )
-\inf@bad=\count329
+\inf@bad=\count330
 LaTeX Info: Redefining \frac on input line 233.
-\uproot@=\count330
-\leftroot@=\count331
+\uproot@=\count331
+\leftroot@=\count332
 LaTeX Info: Redefining \overline on input line 398.
 LaTeX Info: Redefining \colon on input line 409.
-\classnum@=\count332
-\DOTSCASE@=\count333
+\classnum@=\count333
+\DOTSCASE@=\count334
 LaTeX Info: Redefining \ldots on input line 495.
 LaTeX Info: Redefining \dots on input line 498.
 LaTeX Info: Redefining \cdots on input line 619.
-\Mathstrutbox@=\box103
-\strutbox@=\box104
+\Mathstrutbox@=\box105
+\strutbox@=\box106
 LaTeX Info: Redefining \big on input line 721.
 LaTeX Info: Redefining \Big on input line 722.
 LaTeX Info: Redefining \bigg on input line 723.
@@ -809,31 +811,31 @@ LaTeX Info: Redefining \Bigg on input line 724.
 \big@size=\dimen195
 LaTeX Font Info:    Redeclaring font encoding OML on input line 742.
 LaTeX Font Info:    Redeclaring font encoding OMS on input line 743.
-\macc@depth=\count334
+\macc@depth=\count335
 LaTeX Info: Redefining \bmod on input line 904.
 LaTeX Info: Redefining \pmod on input line 909.
 LaTeX Info: Redefining \smash on input line 939.
 LaTeX Info: Redefining \relbar on input line 969.
 LaTeX Info: Redefining \Relbar on input line 970.
-\c@MaxMatrixCols=\count335
+\c@MaxMatrixCols=\count336
 \dotsspace@=\muskip18
-\c@parentequation=\count336
-\dspbrk@lvl=\count337
-\tag@help=\toks29
-\row@=\count338
-\column@=\count339
-\maxfields@=\count340
-\andhelp@=\toks30
+\c@parentequation=\count337
+\dspbrk@lvl=\count338
+\tag@help=\toks31
+\row@=\count339
+\column@=\count340
+\maxfields@=\count341
+\andhelp@=\toks32
 \eqnshift@=\dimen196
 \alignsep@=\dimen197
 \tagshift@=\dimen198
 \tagwidth@=\dimen199
 \totwidth@=\dimen256
 \lineht@=\dimen257
-\@envbody=\toks31
-\multlinegap=\skip117
-\multlinetaggap=\skip118
-\mathdisplay@stack=\toks32
+\@envbody=\toks33
+\multlinegap=\skip119
+\multlinetaggap=\skip120
+\mathdisplay@stack=\toks34
 LaTeX Info: Redefining \[ on input line 2950.
 LaTeX Info: Redefining \] on input line 2951.
 )
@@ -850,15 +852,15 @@ Package: amssymb 2013/01/14 v3.01 AMS font symbols
 )
 (/usr/share/texmf-dist/tex/latex/amscls/amsthm.sty
 Package: amsthm 2020/05/29 v2.20.6
-\thm@style=\toks33
-\thm@bodyfont=\toks34
-\thm@headfont=\toks35
-\thm@notefont=\toks36
-\thm@headpunct=\toks37
-\thm@preskip=\skip119
-\thm@postskip=\skip120
-\thm@headsep=\skip121
-\dth@everypar=\toks38
+\thm@style=\toks35
+\thm@bodyfont=\toks36
+\thm@headfont=\toks37
+\thm@notefont=\toks38
+\thm@headpunct=\toks39
+\thm@preskip=\skip121
+\thm@postskip=\skip122
+\thm@headsep=\skip123
+\dth@everypar=\toks40
 )
 (/usr/share/texmf-dist/tex/latex/fp/fp.sty
 Package: fp 1995/04/02
@@ -866,19 +868,19 @@ Package: fp 1995/04/02
 `Fixed Point Package', Version 0.8, April 2, 1995 (C) Michael Mehlich
 (/usr/share/texmf-dist/tex/latex/fp/defpattern.sty
 Package: defpattern 1994/10/12
-\actioncount=\count341
+\actioncount=\count342
 )
 (/usr/share/texmf-dist/tex/latex/fp/fp-basic.sty
 Package: fp-basic 1996/05/13
-\FP@xs=\count342
-\FP@xia=\count343
-\FP@xib=\count344
-\FP@xfa=\count345
-\FP@xfb=\count346
-\FP@rega=\count347
-\FP@regb=\count348
-\FP@regs=\count349
-\FP@times=\count350
+\FP@xs=\count343
+\FP@xia=\count344
+\FP@xib=\count345
+\FP@xfa=\count346
+\FP@xfb=\count347
+\FP@rega=\count348
+\FP@regb=\count349
+\FP@regs=\count350
+\FP@times=\count351
 )
 (/usr/share/texmf-dist/tex/latex/fp/fp-addons.sty
 Package: fp-addons 1995/03/15
@@ -897,7 +899,7 @@ Package: fp-pas 1994/08/29
 )
 (/usr/share/texmf-dist/tex/latex/fp/fp-random.sty
 Package: fp-random 1995/02/23
-\FPseed=\count351
+\FPseed=\count352
 )
 (/usr/share/texmf-dist/tex/latex/fp/fp-eqn.sty
 Package: fp-eqn 1995/04/03
@@ -910,65 +912,61 @@ Package: fp-eval 1995/04/03
 ))
 (/usr/share/texmf-dist/tex/latex/enumitem/enumitem.sty
 Package: enumitem 2025/02/06 v3.11 Customized lists
-\labelindent=\skip122
+\labelindent=\skip124
 \enit@outerparindent=\dimen258
-\enit@toks=\toks39
-\enit@inbox=\box105
-\enit@count@id=\count352
-\enitdp@description=\count353
+\enit@toks=\toks41
+\enit@inbox=\box107
+\enit@count@id=\count353
+\enitdp@description=\count354
 )
 (/usr/share/texmf-dist/tex/latex/makecell/makecell.sty
 Package: makecell 2009/08/03 V0.1e Managing of Tab Column Heads and Cells
 \rotheadsize=\dimen259
-\c@nlinenum=\count354
-\TeXr@lab=\toks40
+\c@nlinenum=\count355
+\TeXr@lab=\toks42
 )
 (/usr/share/texmf-dist/tex/latex/base/textcomp.sty
 Package: textcomp 2024/04/24 v2.1b Standard LaTeX package
 )
 (/usr/share/texmf-dist/tex/latex/siunitx/siunitx.sty
 Package: siunitx 2025-07-09 v3.4.14 A comprehensive (SI) units package
-\l__siunitx_number_uncert_offset_int=\count355
-\l__siunitx_number_exponent_fixed_int=\count356
-\l__siunitx_number_min_decimal_int=\count357
-\l__siunitx_number_min_integer_int=\count358
-\l__siunitx_number_round_precision_int=\count359
-\l__siunitx_number_lower_threshold_int=\count360
-\l__siunitx_number_upper_threshold_int=\count361
-\l__siunitx_number_group_first_int=\count362
-\l__siunitx_number_group_size_int=\count363
-\l__siunitx_number_group_minimum_int=\count364
+\l__siunitx_number_uncert_offset_int=\count356
+\l__siunitx_number_exponent_fixed_int=\count357
+\l__siunitx_number_min_decimal_int=\count358
+\l__siunitx_number_min_integer_int=\count359
+\l__siunitx_number_round_precision_int=\count360
+\l__siunitx_number_lower_threshold_int=\count361
+\l__siunitx_number_upper_threshold_int=\count362
+\l__siunitx_number_group_first_int=\count363
+\l__siunitx_number_group_size_int=\count364
+\l__siunitx_number_group_minimum_int=\count365
 \l__siunitx_angle_tmp_dim=\dimen260
-\l__siunitx_angle_marker_box=\box106
-\l__siunitx_angle_unit_box=\box107
-\l__siunitx_compound_count_int=\count365
+\l__siunitx_angle_marker_box=\box108
+\l__siunitx_angle_unit_box=\box109
+\l__siunitx_compound_count_int=\count366
 
 (/usr/share/texmf-dist/tex/latex/translations/translations.sty
 Package: translations 2022/02/05 v1.12 internationalization of LaTeX2e packages
  (CN)
 )
-\l__siunitx_table_tmp_box=\box108
+\l__siunitx_table_tmp_box=\box110
 \l__siunitx_table_tmp_dim=\dimen261
 \l__siunitx_table_column_width_dim=\dimen262
-\l__siunitx_table_integer_box=\box109
-\l__siunitx_table_decimal_box=\box110
-\l__siunitx_table_uncert_box=\box111
-\l__siunitx_table_before_box=\box112
-\l__siunitx_table_after_box=\box113
+\l__siunitx_table_integer_box=\box111
+\l__siunitx_table_decimal_box=\box112
+\l__siunitx_table_uncert_box=\box113
+\l__siunitx_table_before_box=\box114
+\l__siunitx_table_after_box=\box115
 \l__siunitx_table_before_dim=\dimen263
 \l__siunitx_table_carry_dim=\dimen264
-\l__siunitx_unit_tmp_int=\count366
-\l__siunitx_unit_position_int=\count367
-\l__siunitx_unit_total_int=\count368
+\l__siunitx_unit_tmp_int=\count367
+\l__siunitx_unit_position_int=\count368
+\l__siunitx_unit_total_int=\count369
 )
-
-Package siunitx Warning: Option "binary-units" has been removed in this
-(siunitx)                release.
-
 (/usr/share/texmf-dist/tex/latex/tools/verbatim.sty
 Package: verbatim 2024-01-22 v1.5x LaTeX2e package for verbatim enhancements
-\every@verbatim=\toks41
-\verbatim@line=\toks42
+\every@verbatim=\toks43
+\verbatim@line=\toks44
 \verbatim@in@stream=\read3
 )
 (/usr/share/texmf-dist/tex/latex/xcolor/xcolor.sty
@@ -1005,11 +1003,11 @@ rb
 
 (/usr/share/texmf-dist/tex/latex/fancyvrb/fancyvrb.sty
 Package: fancyvrb 2025/07/28 4.6 verbatim text (tvz,hv)
-\FV@CodeLineNo=\count369
+\FV@CodeLineNo=\count370
 \FV@InFile=\read4
-\FV@TabBox=\box114
-\c@FancyVerbLine=\count370
-\FV@StepNumber=\count371
+\FV@TabBox=\box116
+\c@FancyVerbLine=\count371
+\FV@StepNumber=\count372
 \FV@OutFile=\write3
 )
 (/usr/share/texmf-dist/tex/latex/upquote/upquote.sty
@@ -1018,47 +1016,47 @@ tim
 )
 (/usr/share/texmf-dist/tex/latex/lineno/lineno.sty
 Package: lineno 2026/02/16 line numbers on paragraphs v5.7
-\linenopenalty=\count372
-\output=\toks43
-\linenoprevgraf=\count373
+\linenopenalty=\count373
+\output=\toks45
+\linenoprevgraf=\count374
 \linenumbersep=\dimen265
 \linenumberwidth=\dimen266
-\c@linenumber=\count374
-\c@pagewiselinenumber=\count375
-\c@LN@truepage=\count376
-\c@internallinenumber=\count377
-\c@internallinenumbers=\count378
+\c@linenumber=\count375
+\c@pagewiselinenumber=\count376
+\c@LN@truepage=\count377
+\c@internallinenumber=\count378
+\c@internallinenumbers=\count379
 \quotelinenumbersep=\dimen267
 \bframerule=\dimen268
 \bframesep=\dimen269
-\bframebox=\box115
-\@LN@amsmath@ams@eqpen=\count379
+\bframebox=\box117
+\@LN@amsmath@ams@eqpen=\count380
 )
-\c@FancyVerbWriteLine=\count380
-\c@FancyVerbBufferLine=\count381
-\c@FV@TrueTabGroupLevel=\count382
-\c@FV@TrueTabCounter=\count383
-\FV@TabBox@Group=\box116
-\FV@bgcolorstructbox=\box117
-\FV@TmpLength=\skip123
-\c@FV@HighlightLinesStart=\count384
-\c@FV@HighlightLinesStop=\count385
-\FV@LoopCount=\count386
-\FV@NCharsBox=\box118
+\c@FancyVerbWriteLine=\count381
+\c@FancyVerbBufferLine=\count382
+\c@FV@TrueTabGroupLevel=\count383
+\c@FV@TrueTabCounter=\count384
+\FV@TabBox@Group=\box118
+\FV@bgcolorstructbox=\box119
+\FV@TmpLength=\skip125
+\c@FV@HighlightLinesStart=\count385
+\c@FV@HighlightLinesStop=\count386
+\FV@LoopCount=\count387
+\FV@NCharsBox=\box120
 \FV@BreakIndent=\dimen270
-\FV@BreakIndentNChars=\count387
+\FV@BreakIndentNChars=\count388
 \FV@BreakSymbolSepLeft=\dimen271
-\FV@BreakSymbolSepLeftNChars=\count388
+\FV@BreakSymbolSepLeftNChars=\count389
 \FV@BreakSymbolSepRight=\dimen272
-\FV@BreakSymbolSepRightNChars=\count389
+\FV@BreakSymbolSepRightNChars=\count390
 \FV@BreakSymbolIndentLeft=\dimen273
-\FV@BreakSymbolIndentLeftNChars=\count390
+\FV@BreakSymbolIndentLeftNChars=\count391
 \FV@BreakSymbolIndentRight=\dimen274
-\FV@BreakSymbolIndentRightNChars=\count391
-\c@FancyVerbLineBreakLast=\count392
-\FV@LineBox=\box119
-\FV@LineIndentBox=\box120
-\c@FV@BreakBufferDepth=\count393
+\FV@BreakSymbolIndentRightNChars=\count392
+\c@FancyVerbLineBreakLast=\count393
+\FV@LineBox=\box121
+\FV@LineIndentBox=\box122
+\c@FV@BreakBufferDepth=\count394
 \FV@LineWidth=\dimen275
 )
 (/usr/share/texmf-dist/tex/latex/latex2pydata/latex2pydata.sty
@@ -1067,16 +1065,16 @@ thon literal format
 )
 (/usr/share/texmf-dist/tex/latex/pgf/utilities/pgfkeys.sty
 (/usr/share/texmf-dist/tex/generic/pgf/utilities/pgfkeys.code.tex
-\pgfkeys@pathtoks=\toks44
-\pgfkeys@temptoks=\toks45
+\pgfkeys@pathtoks=\toks46
+\pgfkeys@temptoks=\toks47
 
 (/usr/share/texmf-dist/tex/generic/pgf/utilities/pgfkeyslibraryfiltered.code.te
 x
-\pgfkeys@tmptoks=\toks46
+\pgfkeys@tmptoks=\toks48
 ))) (/usr/share/texmf-dist/tex/latex/pgfopts/pgfopts.sty
 Package: pgfopts 2014/07/10 v2.1a LaTeX package options with pgfkeys
-\pgfopts@list@add@a@toks=\toks47
-\pgfopts@list@add@b@toks=\toks48
+\pgfopts@list@add@a@toks=\toks49
+\pgfopts@list@add@b@toks=\toks50
 )
 (/usr/share/texmf-dist/tex/latex/tools/shellesc.sty
 Package: shellesc 2023/07/08 v1.0d unified shell escape interface for LaTeX
@@ -1086,22 +1084,13 @@ Package shellesc Info: Restricted shell escape enabled on input line 77.
 Package minted Warning: Package option "final" no longer has any effect with mi
 nted v3+ on input line 317.
 
-(/usr/share/texmf-dist/tex/latex/float/float.sty
-Package: float 2001/11/08 v1.3d Float enhancements (AL)
-\c@float@type=\count394
-\float@exts=\toks49
-\float@box=\box121
-\@float@everytoks=\toks50
-\@floatcapt=\box122
-)
 \c@minted@FancyVerbLineTemp=\count395
 \@float@every@listing=\toks51
 \c@listing=\count396
-)
-(/usr/share/texmf-dist/tex/generic/ulem/ulem.sty
+) (/usr/share/texmf-dist/tex/generic/ulem/ulem.sty
 \UL@box=\box123
 \UL@hyphenbox=\box124
-\UL@skip=\skip124
+\UL@skip=\skip126
 \UL@hook=\toks52
 \UL@height=\dimen276
 \UL@pe=\count397
@@ -1133,10 +1122,10 @@ ounters
 
 (/usr/share/texmf-dist/tex/latex/tools/longtable.sty
 Package: longtable 2025-10-13 v4.24 Multi-page Table package (DPC)
-\LTleft=\skip125
-\LTright=\skip126
-\LTpre=\skip127
-\LTpost=\skip128
+\LTleft=\skip127
+\LTright=\skip128
+\LTpre=\skip129
+\LTpost=\skip130
 \LTchunksize=\count404
 \LTcapwidth=\dimen279
 \LT@head=\box126
@@ -1215,28 +1204,6 @@ Package microtype Info: No adjustment of character kerning.
 File: mt-cmr.cfg 2013/05/19 v2.2 microtype config. file: Computer Modern Roman 
 (RS)
 )
-(/usr/share/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
-[Loading MPS to PDF converter (version 2006.09.02).]
-\scratchcounter=\count410
-\scratchdimen=\dimen280
-\scratchbox=\box131
-\nofMPsegments=\count411
-\nofMParguments=\count412
-\everyMPshowfont=\toks54
-\MPscratchCnt=\count413
-\MPscratchDim=\dimen281
-\MPnumerator=\count414
-\makeMPintoPDFobject=\count415
-\everyMPtoPDFconversion=\toks55
-) (/usr/share/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
-Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
-Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
-85.
-
-(/usr/share/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg
-File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
-e
-))
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
 *geometry* verbose mode - [ preamble ] result:
@@ -1271,9 +1238,31 @@ e
 * \@reversemarginfalse
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
+(/usr/share/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+\scratchcounter=\count410
+\scratchdimen=\dimen280
+\scratchbox=\box131
+\nofMPsegments=\count411
+\nofMParguments=\count412
+\everyMPshowfont=\toks54
+\MPscratchCnt=\count413
+\MPscratchDim=\dimen281
+\MPnumerator=\count414
+\makeMPintoPDFobject=\count415
+\everyMPtoPDFconversion=\toks55
+) (/usr/share/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
+Package: epstopdf-base 2020-01-24 v2.11 Base part for package epstopdf
+Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
+85.
+
+(/usr/share/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg
+File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
+e
+))
 Package caption Info: Begin \AtBeginDocument code.
-Package caption Info: float package is loaded.
 Package caption Info: longtable package is loaded.
+
 (/usr/share/texmf-dist/tex/latex/caption/ltcaption.sty
 Package: ltcaption 2021/01/08 v1.4c longtable captions (AR)
 )
@@ -1301,6 +1290,7 @@ LaTeX Info: Redefining \ohm on input line 3.
 Package gensymb Info: Using \textohm for \ohm on input line 3.
 LaTeX Info: Redefining \micro on input line 3.
 Package gensymb Info: Using \textmu for \micro on input line 3.
+Package hyperref Info: Option `pageanchor' set `false' on input line 7.
  (./cource/cource_title.tex
 LaTeX Font Info:    Trying to load font information for U+msa on input line 10.
 
@@ -1322,160 +1312,34 @@ File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 ) [1
 
 {/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{/usr/share/texmf-dist/fonts
-/enc/dvips/cm-super/cm-super-t2a.enc}]) (./table_of_contents.tex (./cource_repo
-rt.toc
-Overfull \hbox (0.75534pt too wide) detected at line 29
-\T2A/cmr/m/n/14.4 2.4.10 
- []
-
-
-Overfull \hbox (0.75534pt too wide) detected at line 30
-\T2A/cmr/m/n/14.4 2.4.11 
- []
-
-
-Overfull \hbox (0.75534pt too wide) detected at line 31
-\T2A/cmr/m/n/14.4 2.4.12 
- []
-
-
-Overfull \hbox (0.75534pt too wide) detected at line 32
-\T2A/cmr/m/n/14.4 2.4.13 
- []
-
-
-Overfull \hbox (0.75534pt too wide) detected at line 33
-\T2A/cmr/m/n/14.4 2.4.14 
- []
-
-
-Overfull \hbox (0.75534pt too wide) detected at line 34
-\T2A/cmr/m/n/14.4 2.4.15 
- []
-
-
-pdfTeX warning (ext4): destination with the same identifier (name{page.1}) has 
-been already used, duplicate ignored
-<to be read again> 
-                   \relax 
-l.36 ...»СЊРЅРѕР№ СЃРёСЃС‚РµРјС‹}{40}{section.0.3}
-                                                  % [1])
+/enc/dvips/cm-super/cm-super-t2a.enc}])
+Package hyperref Info: Option `pageanchor' set `true' on input line 9.
+ (./table_of_contents.tex (./cource_report.toc)
 \tf@toc=\write5
 \openout5 = `cource_report.toc'.
 
- [2])
-(./sections/reduction.tex [3
+ [1])
+(./sections/reduction.tex [2
 
-]) (./sections/intro.tex [4]
-Underfull \hbox (badness 2173) in paragraph at lines 14--15
-[]\T2A/cmr/m/n/14.4 (+20) спроектировать вза-и-мо-дей-ствие ней-ро-био-ни-че-ск
-о-го и логико-
- []
-
-[5
-
-]) (./sections/sec_analysis.tex [6] [7
-
-] [8] [9] [10]
-Underfull \hbox (badness 10000) in paragraph at lines 59--59
-[]|\T2A/cmr/bx/n/14.4 (+20) Основной
+]) (./sections/intro.tex [3]
+Underfull \hbox (badness 10000) in paragraph at lines 14--15
+[]\T2A/cmr/m/n/14.4 (+20) спроектировать вза-и-мо-дей-ствие ней-ро-се-те-во-го 
+и логико-
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 59--59
-\T2A/cmr/bx/n/14.4 (+20) ис-точ-ник
+Underfull \hbox (badness 1454) in paragraph at lines 14--15
+\T2A/cmr/m/n/14.4 (+20) символьного ком-по-нен-тов при вос-ста-нов-ле-нии со-ст
+о-я-ния шах-мат-ной
  []
 
+[4
 
-Underfull \hbox (badness 10000) in paragraph at lines 59--60
-[]|\T2A/cmr/bx/n/14.4 (+20) Ограничение
- []
+]) (./sections/sec_analysis.tex [5] [6
 
-
-Underfull \hbox (badness 3826) in paragraph at lines 59--60
-\T2A/cmr/bx/n/14.4 (+20) ской ре-ги-стра-
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 61--61
-[]|\T2A/cmr/m/n/14.4 (+20) Электронная
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 61--61
-[]|\T2A/cmr/m/n/14.4 (-2) Непосредственная
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 63--63
-[]|\T2A/cmr/m/n/14.4 (+20) Потоковая
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 63--63
-\T2A/cmr/m/n/14.4 (+20) об-ра-бот-ка
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 63--63
-\T2A/cmr/m/n/14.4 (+20) ви-зу-аль-ных
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 63--63
-[]|\T2A/cmr/m/n/14.4 (+20) Обработка ви-зу-
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 63--63
-\T2A/cmr/m/n/14.4 (+20) и вре-мен-ных
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 63--63
-\T2A/cmr/m/n/14.4 (+20) по-сле-до-ва-тель-но-
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 65--65
-[]|\T2A/cmr/m/n/14.4 (+20) Нейросетевое
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 65--65
-\T2A/cmr/m/n/14.4 (+20) рас-по-зна-ва-
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 65--66
-[]|\T2A/cmr/m/n/14.4 (+20) Не опре-де-ля-ет
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 67--67
-[]|\T2A/cmr/m/n/14.4 (+20) Шахматный
- []
-
-
-Overfull \hbox (22.8145pt too wide) in paragraph at lines 67--67
-[]|\T2A/cmr/m/n/14.4 (-20) Формализованная
- []
-
-[11] [12]) (./sections/sec_designing.tex [13]
-
-pdfTeX warning: pdflatex (file ./picture/design_figures/use_case.pdf): PDF incl
-usion: found PDF version <2.0>, but at most version <1.7> allowed
-<picture/design_figures/use_case.pdf, id=295, 462.7689pt x 276.36247pt>
-File: picture/design_figures/use_case.pdf Graphic file (type pdf)
-<use picture/design_figures/use_case.pdf>
-Package pdftex.def Info: picture/design_figures/use_case.pdf  used on input lin
-e 37.
-(pdftex.def)             Requested size: 413.13632pt x 246.7293pt.
-[14
-
-] [15 <./picture/design_figures/use_case.pdf>]
+] [7]
 LaTeX Font Info:    Trying to load font information for T2A+cmtt on input line 
-45.
+31.
 
 (/usr/share/texmf-dist/tex/latex/cyrillic/t2acmtt.fd
 File: t2acmtt.fd 2001/08/11 v1.0a Computer Modern Cyrillic font definitions
@@ -1484,350 +1348,202 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `cmtt' (encoding: T2A).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
- [16] [17]
+ [8] [9] [10] [11])
+(./sections/sec_designing.tex [12] [13
 
-pdfTeX warning: pdflatex (file ./picture/design_figures/sequence_register.pdf):
- PDF inclusion: found PDF version <2.0>, but at most version <1.7> allowed
-<picture/design_figures/sequence_register.pdf, id=359, 1006.83151pt x 756.43602
-pt>
+]
+<picture/design_figures/use_case.pdf, id=254, 1430.34375pt x 903.375pt>
+File: picture/design_figures/use_case.pdf Graphic file (type pdf)
+<use picture/design_figures/use_case.pdf>
+Package pdftex.def Info: picture/design_figures/use_case.pdf  used on input lin
+e 11.
+(pdftex.def)             Requested size: 668.63867pt x 422.29811pt.
+ [14 <./picture/design_figures/use_case.pdf>] [15
+
+
+]
+<picture/design_figures/architecture.pdf, id=285, 1882.03125pt x 963.6pt>
+File: picture/design_figures/architecture.pdf Graphic file (type pdf)
+<use picture/design_figures/architecture.pdf>
+Package pdftex.def Info: picture/design_figures/architecture.pdf  used on input
+ line 19.
+(pdftex.def)             Requested size: 668.62834pt x 342.3377pt.
+ [16 <./picture/design_figures/architecture.pdf>] [17
+
+
+] [18]
+<picture/design_figures/data_model.pdf, id=331, 929.4725pt x 786.94pt>
+File: picture/design_figures/data_model.pdf Graphic file (type pdf)
+<use picture/design_figures/data_model.pdf>
+Package pdftex.def Info: picture/design_figures/data_model.pdf  used on input l
+ine 33.
+(pdftex.def)             Requested size: 455.3746pt x 385.54393pt.
+ [19
+
+ <./picture/design_figures/data_model.pdf>] [20
+
+]
+<picture/design_figures/board_pipeline.pdf, id=365, 1052.93375pt x 1000.73875pt
+>
+File: picture/design_figures/board_pipeline.pdf Graphic file (type pdf)
+<use picture/design_figures/board_pipeline.pdf>
+Package pdftex.def Info: picture/design_figures/board_pipeline.pdf  used on inp
+ut line 47.
+(pdftex.def)             Requested size: 455.38759pt x 432.81357pt.
+ [21
+
+ <./picture/design_figures/board_pipeline.pdf>] [22
+
+]
+<picture/design_figures/state_machine.pdf, id=389, 1731.46875pt x 1053.9375pt>
+File: picture/design_figures/state_machine.pdf Graphic file (type pdf)
+<use picture/design_figures/state_machine.pdf>
+Package pdftex.def Info: picture/design_figures/state_machine.pdf  used on inpu
+t line 59.
+(pdftex.def)             Requested size: 668.63867pt x 406.99745pt.
+ [23 <./picture/design_figures/state_machine.pdf>] [24
+
+
+]
+<picture/design_figures/move_decision.pdf, id=434, 1936.23375pt x 1163.34625pt>
+
+File: picture/design_figures/move_decision.pdf Graphic file (type pdf)
+<use picture/design_figures/move_decision.pdf>
+Package pdftex.def Info: picture/design_figures/move_decision.pdf  used on inpu
+t line 74.
+(pdftex.def)             Requested size: 668.65135pt x 401.74542pt.
+
+[25 <./picture/design_figures/move_decision.pdf>] [26
+
+
+]
+<picture/design_figures/sequence_register.pdf, id=461, 2032.59375pt x 1189.4437
+6pt>
 File: picture/design_figures/sequence_register.pdf Graphic file (type pdf)
 <use picture/design_figures/sequence_register.pdf>
 Package pdftex.def Info: picture/design_figures/sequence_register.pdf  used on 
-input line 110.
-(pdftex.def)             Requested size: 469.47768pt x 352.7202pt.
-[18] [19 <./picture/design_figures/sequence_register.pdf>]
+input line 78.
+(pdftex.def)             Requested size: 668.64902pt x 391.2835pt.
+ [27 <./picture/design_figures/sequence_register.pdf>] [28
 
-pdfTeX warning: pdflatex (file ./picture/design_figures/sequence_recovery.pdf):
- PDF inclusion: found PDF version <2.0>, but at most version <1.7> allowed
-<picture/design_figures/sequence_recovery.pdf, id=418, 691.87482pt x 695.96008p
+
+]
+<picture/design_figures/sequence_recovery.pdf, id=500, 1731.46875pt x 1385.175p
 t>
 File: picture/design_figures/sequence_recovery.pdf Graphic file (type pdf)
 <use picture/design_figures/sequence_recovery.pdf>
 Package pdftex.def Info: picture/design_figures/sequence_recovery.pdf  used on 
-input line 132.
-(pdftex.def)             Requested size: 469.48683pt x 472.25897pt.
-[20 <./picture/design_figures/sequence_recovery.pdf>]
+input line 84.
+(pdftex.def)             Requested size: 528.13684pt x 422.50946pt.
+ [29 <./picture/design_figures/sequence_recovery.pdf>] [30
 
-pdfTeX warning: pdflatex (file ./picture/design_figures/architecture.pdf): PDF 
-inclusion: found PDF version <2.0>, but at most version <1.7> allowed
-<picture/design_figures/architecture.pdf, id=459, 1094.0875pt x 1089.09889pt>
-File: picture/design_figures/architecture.pdf Graphic file (type pdf)
-<use picture/design_figures/architecture.pdf>
-Package pdftex.def Info: picture/design_figures/architecture.pdf  used on input
- line 145.
-(pdftex.def)             Requested size: 469.47049pt x 467.32292pt.
-[21 <./picture/design_figures/architecture.pdf>] [22]
-
-pdfTeX warning: pdflatex (file ./picture/design_figures/data_model.pdf): PDF in
-clusion: found PDF version <2.0>, but at most version <1.7> allowed
-<picture/design_figures/data_model.pdf, id=492, 650.43pt x 888.31876pt>
-File: picture/design_figures/data_model.pdf Graphic file (type pdf)
-<use picture/design_figures/data_model.pdf>
-Package pdftex.def Info: picture/design_figures/data_model.pdf  used on input l
-ine 183.
-(pdftex.def)             Requested size: 441.3034pt x 602.72041pt.
-[23] [24 <./picture/design_figures/data_model.pdf>] [25]
-<picture/design_figures/board_pipeline.pdf, id=607, 895.345pt x 178.6675pt>
-File: picture/design_figures/board_pipeline.pdf Graphic file (type pdf)
-<use picture/design_figures/board_pipeline.pdf>
-Package pdftex.def Info: picture/design_figures/board_pipeline.pdf  used on inp
-ut line 224.
-(pdftex.def)             Requested size: 431.91199pt x 86.19016pt.
- [26 <./picture/design_figures/board_pipeline.pdf>]
-<picture/design_figures/state_machine.pdf, id=631, 850.17625pt x 394.47375pt>
-File: picture/design_figures/state_machine.pdf Graphic file (type pdf)
-<use picture/design_figures/state_machine.pdf>
-Package pdftex.def Info: picture/design_figures/state_machine.pdf  used on inpu
-t line 274.
-(pdftex.def)             Requested size: 431.91199pt x 200.40247pt.
- [27] [28 <./picture/design_figures/state_machine.pdf>]
-<picture/design_figures/move_decision.pdf, id=657, 476.78125pt x 544.0325pt>
-File: picture/design_figures/move_decision.pdf Graphic file (type pdf)
-<use picture/design_figures/move_decision.pdf>
-Package pdftex.def Info: picture/design_figures/move_decision.pdf  used on inpu
-t line 318.
-(pdftex.def)             Requested size: 441.3034pt x 503.57915pt.
- [29] [30 <./picture/design_figures/move_decision.pdf>] [31] [32]
-<picture/design_figures/full_cycle.pdf, id=699, 867.24pt x 1452.42625pt>
-File: picture/design_figures/full_cycle.pdf Graphic file (type pdf)
-<use picture/design_figures/full_cycle.pdf>
-Package pdftex.def Info: picture/design_figures/full_cycle.pdf  used on input l
-ine 403.
-(pdftex.def)             Requested size: 331.28815pt x 554.83096pt.
- [33]
-[34 <./picture/design_figures/full_cycle.pdf>] [35] [36] [37] [38])
-(./sections/sec_development.tex [39]
-Underfull \hbox (badness 10000) in paragraph at lines 11--12
-[]\T2A/cmr/bx/n/14.4 (+20) Фреймворки глу-бо-ко-го обу-че-ния и ин-фе-рен-са
- []
-
-
-Underfull \hbox (badness 1087) in paragraph at lines 11--12
-\T2A/cmr/m/n/14.4 (+20) CPU-инференс пе-ре-ве-дјн в фор-мат ONNX. В ги-брид-ном
- кон-вей-е-ре
- []
-
-
-Underfull \hbox (badness 2990) in paragraph at lines 11--12
-\T2A/cmtt/m/n/14.4 DINOv2-Small INT8 \T2A/cmr/m/n/14.4 (+20) [[]] для ин-ва-ри-
-ант-но-го к осве-ще-нию срав-не-ния
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 13--14
-[]\T2A/cmr/bx/n/14.4 (+20) Комплекс от-сле-жи-ва-ния рук (MediaPipe Hand
- []
-
-
-Underfull \hbox (badness 1931) in paragraph at lines 13--14
-\T2A/cmr/bx/n/14.4 (+20) Landmarker [[]])\T2A/cmr/m/n/14.4 (+20) . Обес-пе-чи-в
-а-ет про-стран-ствен-ную 21-точечную де-
- []
-
-
-Underfull \hbox (badness 6910) in paragraph at lines 13--14
-\T2A/cmr/m/n/14.4 (+20) силуэтный де-тек-тор \T2A/cmtt/m/n/14.4 ColorSilhouette
-HandDetector \T2A/cmr/m/n/14.4 (+20) в про-стран-стве
- []
-
-[40
 
 ]
-Underfull \hbox (badness 7030) in paragraph at lines 16--17
-[]\T2A/cmr/bx/n/14.4 (+20) Веб-стекинг и кон-тей-не-ри-за-ция (FastAPI, Uvicorn
-,
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 59--60
-[]\T2A/cmtt/m/n/14.4 src/vision/ \T2A/cmr/m/n/14.4 (+20) --- за-хват ви-део (\T
-2A/cmtt/m/n/14.4 VideoAdapter\T2A/cmr/m/n/14.4 (+20) ), ло-ка-ли-за-
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 59--60
-\T2A/cmr/m/n/14.4 (+20) ция и тре-кинг уг-лов дос-ки (\T2A/cmtt/m/n/14.4 BoardL
-ocalizer\T2A/cmr/m/n/14.4 (+20) , \T2A/cmtt/m/n/14.4 CornerRefiner\T2A/cmr/m/n/
-14.4 (+20) ,
- []
-
-
-Underfull \hbox (badness 2903) in paragraph at lines 59--60
-\T2A/cmtt/m/n/14.4 BoardGeometryTracker\T2A/cmr/m/n/14.4 (+20) ), го-мо-гра-фия
-, тре-кинг за-ня-то-сти зо-ны ос-но-
- []
-
-
-Underfull \hbox (badness 1077) in paragraph at lines 61--62
-[]\T2A/cmtt/m/n/14.4 src/reasoning/ \T2A/cmr/m/n/14.4 (+20) --- ко-неч-ный ав-т
-о-мат \T2A/cmtt/m/n/14.4 GameFSM\T2A/cmr/m/n/14.4 (+20) , ге-не-ра-тор ле-
- []
-
-[41] [42]
-Underfull \hbox (badness 10000) in paragraph at lines 64--65
-\T2A/cmtt/m/n/14.4 WebSocketManager\T2A/cmr/m/n/14.4 (+20) , ви-део-сер-ви-сы з
-а-пи-си и офлайн-анализа,
- []
-
-
-Underfull \hbox (badness 10000) in paragraph at lines 64--65
-\T2A/cmr/m/n/14.4 (+20) SPA-интерфейс), овер-лей \T2A/cmtt/m/n/14.4 VisualHUDCo
-mposer\T2A/cmr/m/n/14.4 (+20) , де-ск-топ-ный
- []
-
-
-Overfull \hbox (23.57437pt too wide) in paragraph at lines 79--79
-[]|\T2A/cmtt/m/n/14.4 src.core.datatypes|  
- []
-
-
-Overfull \hbox (1.64928pt too wide) in paragraph at lines 81--81
-[]|\T2A/cmtt/m/n/14.4 src.core.config|  
- []
-
-
-Overfull \hbox (19.92018pt too wide) in paragraph at lines 83--83
-[]|\T2A/cmtt/m/n/14.4 src.vision.board_- 
- []
-
-
-Overfull \hbox (28.53969pt too wide) in paragraph at lines 83--83
-[]|\T2A/cmtt/m/n/14.4 CoarseToFineLocalizer\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (19.40826pt too wide) in paragraph at lines 83--83
-\T2A/cmtt/m/n/14.4 BoardGeometryTracker|  
- []
-
-
-Overfull \hbox (45.49947pt too wide) in paragraph at lines 85--85
-[]|\T2A/cmtt/m/n/14.4 src.vision.homography|  
- []
-
-
-Overfull \hbox (12.0999pt too wide) in paragraph at lines 85--85
-[]|\T2A/cmtt/m/n/14.4 GeometryTransformer|  
- []
-
-
-Overfull \hbox (49.15364pt too wide) in paragraph at lines 87--87
-[]|\T2A/cmtt/m/n/14.4 src.vision.occupancy_- 
- []
-
-
-Overfull \hbox (26.71663pt too wide) in paragraph at lines 87--87
-[]|\T2A/cmtt/m/n/14.4 BoardOccupancyTracker|  
- []
-
-
-Overfull \hbox (27.22855pt too wide) in paragraph at lines 89--89
-[]|\T2A/cmtt/m/n/14.4 src.vision.motion_- 
- []
-
-
-Overfull \hbox (70.56682pt too wide) in paragraph at lines 89--89
-\T2A/cmtt/m/n/14.4 ColorSilhouetteHandDetector|  
- []
-
-
-Overfull \hbox (13.92296pt too wide) in paragraph at lines 91--91
-[]|\T2A/cmtt/m/n/14.4 ONNXPieceClassifier\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (64.7161pt too wide) in paragraph at lines 91--91
-\T2A/cmtt/m/n/14.4 WholeBoardChessQClassifier\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (55.95009pt too wide) in paragraph at lines 91--91
-\T2A/cmtt/m/n/14.4 DINOv2PatchChangeDetector|  
- []
-
-
-Overfull \hbox (16.266pt too wide) in paragraph at lines 93--93
-[]|\T2A/cmtt/m/n/14.4 src.reasoning.fsm|  
- []
-
-
-Overfull \hbox (1.64928pt too wide) in paragraph at lines 95--95
-[]|\T2A/cmtt/m/n/14.4 src.reasoning.*|  
- []
-
-
-Overfull \hbox (72.38988pt too wide) in paragraph at lines 95--95
-[]|\T2A/cmtt/m/n/14.4 LegalMoveCandidateGenerator\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (16.266pt too wide) in paragraph at lines 97--97
-[]|\T2A/cmtt/m/n/14.4 src.persistence.*|  
- []
-
-
-Overfull \hbox (21.23132pt too wide) in paragraph at lines 97--97
-[]|\T2A/cmtt/m/n/14.4 JSONLEventRepository\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (6.24918pt too wide) in paragraph at lines 99--99
-\T2A/cmtt/m/n/14.4 AsyncEngineService\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (8.95764pt too wide) in paragraph at lines 101--101
-[]|\T2A/cmtt/m/n/14.4 src.orchestrator|  
- []
-
-
-Overfull \hbox (4.79153pt too wide) in paragraph at lines 101--101
-[]|\T2A/cmtt/m/n/14.4 SystemOrchestrator|  
- []
-
-
-Overfull \hbox (6.6146pt too wide) in paragraph at lines 103--103
-\T2A/cmtt/m/n/14.4 MJPEGVideoStreamer\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (55.58467pt too wide) in paragraph at lines 103--103
-\T2A/cmtt/m/n/14.4 VideoTranscriptionManager|  
- []
-
-
-Overfull \hbox (18.08907pt too wide) in paragraph at lines 105--105
-[]|\T2A/cmtt/m/n/14.4 src.ui.visualizer\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-Overfull \hbox (21.23132pt too wide) in paragraph at lines 105--105
-\T2A/cmtt/m/n/14.4 InteractiveDashboard\T2A/cmr/m/n/14.4 (-20) , 
- []
-
-
-ignored: Infinite glue shrinkage found in box being split [43]
+<picture/design_figures/persistence_analysis.pdf, id=540, 1322.9425pt x 818.056
+24pt>
+File: picture/design_figures/persistence_analysis.pdf Graphic file (type pdf)
+<use picture/design_figures/persistence_analysis.pdf>
+Package pdftex.def Info: picture/design_figures/persistence_analysis.pdf  used 
+on input line 96.
+(pdftex.def)             Requested size: 668.63582pt x 413.4584pt.
+ [31 <./picture/design_figures/persistence_analysis.pdf>])
+(./sections/sec_development.tex [32
+
+
+] [33
+
+] [34]
+<picture/design_figures/module_structure.pdf, id=574, 731.73375pt x 342.27875pt
+>
+File: picture/design_figures/module_structure.pdf Graphic file (type pdf)
+<use picture/design_figures/module_structure.pdf>
+Package pdftex.def Info: picture/design_figures/module_structure.pdf  used on i
+nput line 46.
+(pdftex.def)             Requested size: 668.68126pt x 312.78503pt.
+ [35 <./picture/design_figures/module_structure.pdf>]
 ignored: Infinite glue shrinkage fo
-und in box being split [44]
-Underfull \hbox (badness 6412) in paragraph at lines 120--121
-[]\T2A/cmr/bx/n/14.4 (+20) Командная па-нель\T2A/cmr/m/n/14.4 (+20) : се-лек-то
-р ис-точ-ни-ка ви-део (ка-ме-ры
- []
-
-[45] [46] [47]
-Overfull \hbox (49.87233pt too wide) in paragraph at lines 188--189
-[]|\T2A/cmr/m/n/14.4 (-20) Отказоустойчивость 
- []
+und in box being split [36
 
 
-Overfull \hbox (29.36884pt too wide) in paragraph at lines 190--191
-[]|\T2A/cmr/m/n/14.4 (-20) Интеграционный 
- []
+] [37] [38]
+<picture/design_figures/recognition_impl.pdf, id=643, 844.15375pt x 1088.065pt>
 
+File: picture/design_figures/recognition_impl.pdf Graphic file (type pdf)
+<use picture/design_figures/recognition_impl.pdf>
+Package pdftex.def Info: picture/design_figures/recognition_impl.pdf  used on i
+nput line 104.
+(pdftex.def)             Requested size: 455.39828pt x 586.98187pt.
+ [39
 
-Overfull \hbox (12.4486pt too wide) in paragraph at lines 176--197
- [][] 
- []
+ <./picture/design_figures/recognition_impl.pdf>] [40
 
-
-LaTeX Warning: Float too large for page by 132.68094pt on input line 197.
-
-[48] [49] [50]
-Underfull \hbox (badness 1062) in paragraph at lines 244--245
-[]\T2A/cmr/m/n/14.4 (+20) на хо-де \T2A/cmtt/m/n/14.4 4. Qxf7# \T2A/cmr/m/n/14.
-4 (+20) яд-ро \T2A/cmtt/m/n/14.4 python-chess \T2A/cmr/m/n/14.4 (+20) за-фик-си
--ро-ва-ло мат, а
- []
-
-[51] [52]) (./sections/final.tex [53]
-Underfull \hbox (badness 2269) in paragraph at lines 8--9
-\T2A/cmr/m/n/14.4 (+20) ре-ги-стра-ции шах-мат-ной иг-ры, фор-ма-ли-зо-ва-ны су
-щ-но-сти и меж-мо-
+]
+<picture/design_figures/decision_impl.pdf, id=669, 1739.49875pt x 1236.62pt>
+File: picture/design_figures/decision_impl.pdf Graphic file (type pdf)
+<use picture/design_figures/decision_impl.pdf>
+Package pdftex.def Info: picture/design_figures/decision_impl.pdf  used on inpu
+t line 118.
+(pdftex.def)             Requested size: 594.34145pt x 422.52086pt.
+ [41 <./picture/design_figures/decision_impl.pdf>]
+Underfull \hbox (badness 10000) in paragraph at lines 124--125
+[]\T2A/cmr/m/n/14.4 (+20) Подтверждјнные со-бы-тия со-хра-ня-ют-ся мо-ду-лем
  []
 
 
-Underfull \hbox (badness 3746) in paragraph at lines 9--10
-[]\T2A/cmr/m/n/14.4 (+20) Спроектирован и ре-а-ли-зо-ван по-ме-хо-устой-чи-вый 
-ги-брид-ный
+Underfull \hbox (badness 2529) in paragraph at lines 124--125
+\T2A/cmtt/m/n/14.4 JSONLEventRepository \T2A/cmr/m/n/14.4 (+20) в жур-на-ле фор
+-ма-та JSONL. Для связ-но-сти
  []
 
+[42
 
-Underfull \hbox (badness 2269) in paragraph at lines 9--10
-\T2A/cmr/m/n/14.4 (+20) кон-вей-ер ком-пью-тер-но-го зре-ния: двух-ста-дий-ная 
-ло-ка-ли-за-ция дос-ки
- []
 
-[54
+]
+<picture/design_figures/storage_impl.pdf, id=699, 1017.8025pt x 1268.74pt>
+File: picture/design_figures/storage_impl.pdf Graphic file (type pdf)
+<use picture/design_figures/storage_impl.pdf>
+Package pdftex.def Info: picture/design_figures/storage_impl.pdf  used on input
+ line 132.
+(pdftex.def)             Requested size: 455.38226pt x 567.65599pt.
+ [43
 
-]) (./references.tex [55] (./cource_report.bbl [56
+ <./picture/design_figures/storage_impl.pdf>] [44
 
-]))
+]
+<picture/design_figures/interface_channels.png, id=723, 3212.0pt x 2308.625pt>
+File: picture/design_figures/interface_channels.png Graphic file (type png)
+<use picture/design_figures/interface_channels.png>
+Package pdftex.def Info: picture/design_figures/interface_channels.png  used on
+ input line 138.
+(pdftex.def)             Requested size: 587.83926pt x 422.50946pt.
+ [45 <./picture/design_figures/interface_channels.png>]
+<picture/design_figures/1.jpg, id=732, 1440.88312pt x 650.43pt>
+File: picture/design_figures/1.jpg Graphic file (type jpg)
+<use picture/design_figures/1.jpg>
+Package pdftex.def Info: picture/design_figures/1.jpg  used on input line 148.
+(pdftex.def)             Requested size: 431.91199pt x 194.96178pt.
+<picture/design_figures/2.jpg, id=733, 1445.4pt x 650.43pt>
+File: picture/design_figures/2.jpg Graphic file (type jpg)
+<use picture/design_figures/2.jpg>
+Package pdftex.def Info: picture/design_figures/2.jpg  used on input line 155.
+(pdftex.def)             Requested size: 431.91199pt x 194.35637pt.
+<picture/design_figures/3.jpg, id=734, 1442.38875pt x 656.4525pt>
+File: picture/design_figures/3.jpg Graphic file (type jpg)
+<use picture/design_figures/3.jpg>
+Package pdftex.def Info: picture/design_figures/3.jpg  used on input line 162.
+(pdftex.def)             Requested size: 431.91199pt x 196.56665pt.
+ [46
 
-Package caption Warning: Unused \captionsetup[listing] on input line 167.
-See the caption package documentation for explanation.
 
-[57]
-runsystem(latexminted cleantemp  --timestamp 20261128135631 2F9CE3A14CB641EF1B6
+ <./picture/design_figures/1.jpg>]
+[47 <./picture/design_figures/2.jpg> <./picture/design_figures/3.jpg>] [48])
+(./sections/final.tex [49]) (./references.tex [50
+
+] (./cource_report.bbl
+[51
+
+])) [52]
+runsystem(latexminted cleantemp  --timestamp 20261128184227 2F9CE3A14CB641EF1B6
 5629A76BBB30D)...executed safely (allowed).
 
  
@@ -1837,38 +1553,32 @@ enddocument/afterlastpage (AED): lastpage setting LastPage.
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
-
-
-LaTeX Font Warning: Some font shapes were not available, defaults substituted.
-
 Package rerunfilecheck Info: File `cource_report.out' has not changed.
-(rerunfilecheck)             Checksum: 0C987E9E57CABB62B67C982702E2E588;9802.
+(rerunfilecheck)             Checksum: 195A9C9F34B3B5B438C99974AA2CE372;10622.
  ) 
 Here is how much of TeX's memory you used:
- 29112 strings out of 468980
- 578822 string characters out of 5462460
- 1133334 words of memory out of 5000000
- 56907 multiletter control sequences out of 15000+600000
- 647891 words of font info for 174 fonts, out of 8000000 for 9000
+ 29062 strings out of 468980
+ 580283 string characters out of 5462460
+ 1129342 words of memory out of 5000000
+ 56991 multiletter control sequences out of 15000+600000
+ 651554 words of font info for 171 fonts, out of 8000000 for 9000
  430 hyphenation exceptions out of 8191
- 80i,12n,82p,1625b,1328s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/share/
-texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texmf-dist/fon
-ts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texmf-dist/fonts/type1/publi
-c/amsfonts/cm/cmmi7.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/c
-mr10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmr12.pfb></usr/
-share/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texmf-di
-st/fonts/type1/public/amsfonts/symbols/msbm10.pfb></usr/share/texmf-dist/fonts/
-type1/public/cm-super/sfbx1440.pfb></usr/share/texmf-dist/fonts/type1/public/cm
--super/sfbx1728.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfrm1000
-.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfrm1200.pfb></usr/shar
-e/texmf-dist/fonts/type1/public/cm-super/sfrm1440.pfb></usr/share/texmf-dist/fo
-nts/type1/public/cm-super/sfti1440.pfb></usr/share/texmf-dist/fonts/type1/publi
-c/cm-super/sftt1440.pfb>
-Output written on cource_report.pdf (58 pages, 529582 bytes).
+ 80i,12n,82p,1911b,1269s stack positions out of 10000i,1000n,20000p,200000b,200000s
+</usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/
+texmf-dist/fonts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texmf-dist/fon
+ts/type1/public/amsfonts/cm/cmr12.pfb></usr/share/texmf-dist/fonts/type1/public
+/amsfonts/cm/cmsy10.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfbx
+1200.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfbx1440.pfb></usr/
+share/texmf-dist/fonts/type1/public/cm-super/sfbx1728.pfb></usr/share/texmf-dis
+t/fonts/type1/public/cm-super/sfrm1000.pfb></usr/share/texmf-dist/fonts/type1/p
+ublic/cm-super/sfrm1200.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/
+sfrm1440.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfti1440.pfb></
+usr/share/texmf-dist/fonts/type1/public/cm-super/sftt1200.pfb></usr/share/texmf
+-dist/fonts/type1/public/cm-super/sftt1440.pfb>
+Output written on cource_report.pdf (53 pages, 1401665 bytes).
 PDF statistics:
- 1039 PDF objects out of 1200 (max. 8388607)
- 909 compressed objects within 10 object streams
- 218 named destinations out of 1000 (max. 500000)
- 33534 words of extra memory for PDF output out of 35830 (max. 10000000)
+ 887 PDF objects out of 1000 (max. 8388607)
+ 709 compressed objects within 8 object streams
+ 126 named destinations out of 1000 (max. 500000)
+ 46390 words of extra memory for PDF output out of 51595 (max. 10000000)
 

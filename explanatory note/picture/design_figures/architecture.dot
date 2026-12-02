@@ -1,66 +1,34 @@
-digraph G {
-  graph [rankdir=LR, bgcolor="white", pad="0.2", nodesep="0.35", ranksep="0.6", fontname="DejaVu Sans"];
-  node [shape=box, style="filled", fillcolor="white", color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=11, margin="0.12,0.08"];
-  edge [color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=9, arrowsize=0.7];
-
-  video [label="Источник\nвидеоданных"];
-
-  subgraph cluster_vision {
-    label="Контур визуального восприятия"; color="black"; fontcolor="black"; style="solid";
-    input [label="Адаптер\nкадров"];
-    board [label="Локализация\nдоски"];
-    geom [label="Геометрия и\nhomography"];
-    grid [label="Разбиение\n8 × 8"];
-    hand [label="MediaPipe\nHand Landmarker"];
-    cls [label="EfficientNet-B0\n3 классификатора"];
-    obs [label="BoardObservation\nвероятности и confidence"];
-    motion [label="Анализ движения"];
+digraph Architecture {
+  graph [rankdir=TB, bgcolor="white", pad="0.30", nodesep="0.42", ranksep="0.48", splines=polyline, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [shape=component, fontname="DejaVu Sans", fontsize=10.2, color="#222222", fontcolor="#111111", penwidth=1.1, margin="0.18,0.12", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#333333", fontcolor="#222222", arrowsize=0.65, penwidth=0.95];
+  video [label="VideoInputAdapter\nкамера / RTSP / видеофайл"];
+  orch [label="SystemOrchestrator\nуправление циклом обработки", penwidth=1.35];
+  vision [label="VisionPipeline\nлокализация, геометрия, ROI\nдвижение, окклюзия, классификация"];
+  reason [label="MoveReasoning\nFSM, генератор кандидатов\nпроверка правил, DecisionGate"];
+  state [label="GameStateManager\nединственная точка фиксации позиции", penwidth=1.35];
+  video -> orch [label="кадры"];
+  orch -> vision [label="кадр"];
+  vision -> reason [label="BoardObservation"];
+  reason -> state [label="подтверждённый ход"];
+  subgraph cluster_storage {
+    label="Хранение и восстановление"; color="#777777"; style="rounded"; fontsize=11; fontname="DejaVu Sans"; margin=18;
+    repo [shape=cylinder, label="JSONL Event Repository\nжурнал MoveEvent", fontsize=10.2];
+    recovery [label="RecoveryManager\nпроверка журнала и восстановление", fontsize=10.2];
+    repo -> recovery [style=dashed, label="чтение при запуске"];
   }
-
-  subgraph cluster_reason {
-    label="Контур принятия решения"; color="black"; fontcolor="black"; style="solid";
-    state [label="Временная модель\nSTABLE / MOVING / VERIFYING / UNCERTAIN"];
-    hypo [label="Генератор\nгипотез хода"];
-    kb [label="База знаний\nшахматной предметной области"];
-    solver [label="Решатель ограничений\nlegal moves"];
-    decision [label="Механизм\nподтверждения"];
-    game [label="Состояние партии\nFEN / PGN / MoveEvent"];
-  }
-
   subgraph cluster_analysis {
-    label="Контур последующего анализа"; color="black"; fontcolor="black"; style="solid";
-    queue [label="Очередь\nаналитических заданий"];
-    engine [label="Stockfish\nанализ позиции"];
-    report [label="Аналитический\nрезультат"];
+    label="Асинхронный анализ"; color="#777777"; style="rounded"; fontsize=11; fontname="DejaVu Sans"; margin=18;
+    queue [label="AsyncEngineService\nограниченная очередь", fontsize=10.2];
+    engine [label="Stockfish\nвнешний движок, UCI", fontsize=10.2];
+    queue -> engine [label="команды UCI"];
+    engine -> queue [style=dashed, label="оценка / лучший ход", constraint=false];
   }
-
-  ui [label="Пользовательский\nинтерфейс"];
-  store [label="Хранилище\nсеанса и доказательств"];
-
-  video -> input;
-  input -> board;
-  board -> geom;
-  geom -> grid;
-  grid -> cls;
-  input -> hand;
-  grid -> hand [label="координаты"];
-  geom -> motion;
-  grid -> motion;
-  cls -> obs;
-  hand -> obs [label="occlusion"];
-  motion -> obs;
-  obs -> state;
-  state -> hypo;
-  kb -> solver;
-  hypo -> solver;
-  solver -> decision;
-  decision -> game;
-  game -> store;
-  game -> queue;
-  queue -> engine;
-  engine -> report;
-  report -> ui;
-  game -> ui;
-  ui -> decision [label="подтверждение", style=dashed];
-  decision -> state [label="принять / повторить"];
+  ui [label="UIAdapter\nWeb / OpenCV HUD / CLI", fontsize=10.2];
+  {rank=same; repo; queue; ui;}
+  state -> repo [label="MoveEvent"];
+  recovery -> state [style=dashed, label="восстановленное состояние", constraint=false];
+  state -> queue [label="позиция FEN"];
+  state -> ui [label="состояние партии"];
+  queue -> ui [style=dashed, label="результат анализа"];
 }

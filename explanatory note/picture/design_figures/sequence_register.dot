@@ -1,27 +1,35 @@
-digraph G {
-  graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.3", ranksep="0.55", fontname="DejaVu Sans"];
-  node [shape=box, style="filled", fillcolor="white", color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=9, margin="0.1,0.06"];
-  edge [color="black", fontcolor="black", fontname="DejaVu Sans", fontsize=8, arrowsize=0.7];
+digraph Registration {
+  graph [rankdir=TB, bgcolor="white", pad="0.20", nodesep="0.28", ranksep="0.36", splines=ortho, fontname="DejaVu Sans", fontsize=12, outputorder=edgesfirst];
+  node [fontname="DejaVu Sans", fontsize=9.5, color="#222222", fontcolor="#111111", penwidth=0.9, margin="0.12,0.07", style="filled", fillcolor="white"];
+  edge [fontname="DejaVu Sans", fontsize=8, color="#333333", fontcolor="#222222", arrowsize=0.58, penwidth=0.85];
 
-  U [label="Пользователь"];
-  V [label="VideoInput"];
-  B [label="BoardVision"];
-  H [label="HandGate"];
-  P [label="PieceRecognizer"];
-  T [label="TemporalState"];
-  S [label="ChessSolver"];
-  G [label="GameState"];
-  E [label="Stockfish"];
-
-  U -> V [label="start session"];
-  V -> B [label="frame"];
-  B -> H [label="normalized board"];
-  H -> P [label="64 cells + occlusion"];
-  P -> T [label="probabilities"];
-  V -> T [label="motion"];
-  T -> S [label="candidate position"];
-  S -> G [label="legal move"];
-  G -> E [label="accepted position", style=dashed];
-  E -> G [label="analysis", style=dashed];
-  G -> U [label="move / status"];
+  subgraph cluster_input { label="Получение и визуальное восприятие"; color="#777777"; style="rounded"; fontsize=10;
+    a [shape=parallelogram, label="Источник видео\nкадр"];
+    b [shape=box, label="SystemOrchestrator\nпередача кадра"];
+    c [shape=box, label="Vision-модули\nлокализация, геометрия, ROI"];
+    d [shape=box, label="Классификатор и трекеры\nпризнаки клеток, движение, окклюзия"];
+    e [shape=parallelogram, label="BoardObservation"];
+    a -> b -> c -> d -> e;
+  }
+  subgraph cluster_reason { label="Временная и логическая проверка"; color="#777777"; style="rounded"; fontsize=10;
+    f [shape=box, label="FSM\nобновление состояния наблюдения"];
+    g [shape=box, label="CandidateGenerator\nформирование гипотез хода"];
+    h [shape=box, label="python-chess\nпроверка легальности"];
+    i [shape=diamond, label="DecisionGate\nход принят?", width=1.8, height=0.8];
+    f -> g -> h -> i;
+  }
+  subgraph cluster_commit { label="Фиксация и последующая обработка"; color="#777777"; style="rounded"; fontsize=10;
+    j [shape=box, label="GameStateManager\nобновление позиции"];
+    k [shape=cylinder, label="JSONL repository\nсохранение события"];
+    l [shape=box, label="AsyncEngineService\nочередь анализа"];
+    m [shape=box, label="Stockfish / UCI\nоценка позиции"];
+    n [shape=parallelogram, label="Пользовательский интерфейс\nход и результат анализа"];
+    j -> k;
+    j -> l [style=dashed];
+    l -> m -> n [style=dashed];
+    k -> n;
+  }
+  e -> f;
+  i -> j [label="да"];
+  i -> n [label="нет: неопределённость / отказ", style=dashed];
 }
