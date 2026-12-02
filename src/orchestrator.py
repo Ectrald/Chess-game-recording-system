@@ -1309,7 +1309,10 @@ class SystemOrchestrator:
                 return p_exact
             pref = exp_c[0]
             p_color = sum(float(v) for k, v in obs_cell.probabilities.items() if k.startswith(pref))
-            return max(p_exact, 0.88 * p_color) if p_color >= 0.55 else p_exact
+            if p_color >= 0.55:
+                # Preserve exact-subtype preference (e.g. bK on h8 vs bR on h8) while remaining tolerant to wooden subtype noise
+                return max(p_exact, min(0.97, 0.82 * p_color + 0.15 * p_exact))
+            return p_exact
 
         def _is_hard_mismatch(obs_cell: Any, exp_c: str) -> bool:
             pred = obs_cell.predicted_piece or "empty"
@@ -1451,7 +1454,8 @@ class SystemOrchestrator:
                             if _is_hard_mismatch(target_map[sq], ec) and (changed_vis[sq] or target_map[sq].confidence >= 0.78):
                                 mismatches += 1
                         check_bonus = 0.25 if b_nxt.is_check() else 0.0
-                        parent_children.append((match_sum - 1.5 * mismatches + check_bonus, b_nxt, path + [m_cand]))
+                        parsimony_pen = 0.12 * (len(path) + 1)
+                        parent_children.append((match_sum - 1.5 * mismatches + check_bonus - parsimony_pen, b_nxt, path + [m_cand]))
                     # Per-parent diversity cap prevents one high-scoring branch from crowding out true tactical lines
                     parent_children.sort(key=lambda x: x[0], reverse=True)
                     next_beam.extend(parent_children[:6])
