@@ -273,12 +273,22 @@ class GameFSM:
                         and self.candidate_generator is not None
                         and self.scorer is not None
                     ):
-                        fused_obs = (
-                            self._belief_accumulator.fuse(list(self._verify_buffer))
-                            if len(self._verify_buffer) > 1
-                            else observation
-                        )
                         board = self.game_state_manager.current_board
+                        latest_changed = self.candidate_generator.detect_changed_squares(board, observation)
+                        verify_frames = [
+                            o for o in self._verify_buffer
+                            if any(c.temporal_weight > 0.0 for c in o.cells.values())
+                            and (
+                                not latest_changed
+                                or bool(self.candidate_generator.detect_changed_squares(board, o))
+                            )
+                        ]
+                        if len(verify_frames) > 1:
+                            fused_obs = self._belief_accumulator.fuse(verify_frames)
+                        elif len(verify_frames) == 1:
+                            fused_obs = verify_frames[0]
+                        else:
+                            fused_obs = observation
                         changed_sqs = self.candidate_generator.detect_changed_squares(board, fused_obs)
 
                         if not changed_sqs:

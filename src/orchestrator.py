@@ -807,7 +807,9 @@ class SystemOrchestrator:
                             vis_state = SquareVisibilityState.OCCLUDED
                         if vis_state in (SquareVisibilityState.OUT_OF_FRAME, SquareVisibilityState.PARTIAL):
                             truncated_squares.append(sq)
-                        if vis_state in (SquareVisibilityState.OCCLUDED, SquareVisibilityState.OUT_OF_FRAME, SquareVisibilityState.UNKNOWN):
+                        if not should_classify:
+                            t_weight = 0.0
+                        elif vis_state in (SquareVisibilityState.OCCLUDED, SquareVisibilityState.OUT_OF_FRAME, SquareVisibilityState.UNKNOWN):
                             t_weight = 0.0
                         elif vis_state == SquareVisibilityState.PARTIAL:
                             t_weight = 0.5
