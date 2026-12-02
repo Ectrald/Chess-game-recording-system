@@ -220,6 +220,8 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         config.persistence.base_dir = args.out_dir
     if getattr(args, "diagnostics", False):
         config.persistence.diagnostics.enabled = True
+    if getattr(args, "no_stockfish", False):
+        config.analysis.stockfish_enabled = False
     config.ui.headless = True
 
     # Parse reference final FEN
@@ -253,7 +255,8 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
                 end_sec=float(end_sec) if end_sec is not None else None,
             )
         else:
-            windows = scanner.build_activity_index(Path(video_src))
+            cache_p = Path(args.activity_cache) if getattr(args, "activity_cache", None) else None
+            windows = scanner.build_activity_index(Path(video_src), cache_path=cache_p)
             frame_iter = scanner.iter_windowed_frames(Path(video_src), windows)
         for frame in frame_iter:
             orchestrator.process_frame(frame)
@@ -404,6 +407,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--start-sec", type=float, default=None, help="Optional video start timestamp (seconds)")
     p_bench.add_argument("--end-sec", type=float, default=None, help="Optional video end timestamp (seconds)")
     p_bench.add_argument("--diagnostics", action="store_true", help="Enable 6-layer diagnostic bundle capture")
+    p_bench.add_argument("--activity-cache", default=None, help="Path to cached activity_windows.json for Pass-1 skip")
+    p_bench.add_argument("--no-stockfish", action="store_true", help="Disable Stockfish engine during pure CV benchmark")
 
     # Subcommand: web
     p_web = subparsers.add_parser("web", help="Launch web-based browser operator dashboard")

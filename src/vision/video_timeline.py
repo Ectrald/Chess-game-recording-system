@@ -14,6 +14,8 @@ import json
 import logging
 import math
 from pathlib import Path
+import shutil
+import subprocess
 from typing import Callable, Iterator, List, Optional, Tuple
 import cv2
 import numpy as np
@@ -113,6 +115,172 @@ class AdaptiveVideoTimelineScanner:
             gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY) if small.ndim == 3 else small
         return cv2.GaussianBlur(gray, (5, 5), 1.0)
 
+    def _scan_keyframes_ffmpeg(
+        self,
+        vpath: Path,
+        duration_sec: float,
+        geometry: Optional[BoardGeometry] = None,
+        progress_cb: Optional[Callable[[float], None]] = None,
+        cancel_check: Optional[Callable[[], bool]] = None,
+    ) -> Optional[List[Tuple[float, float, float, float]]]:
+        """Ultra-fast FFmpeg I-frame coarse scanner for long videos (>= 60s).
+
+        Decodes only H.264/HEVC keyframes (~25s for a 1-hour 1080p60 video instead of >5 min).
+        Returns list of (span_start_sec, span_end_sec, pair_ratio, anc_ratio) or None on fallback.
+        """
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if not ffmpeg_bin:
+            return None
+
+        # Step A: Read keyframe timestamps from container index via ffprobe (~0.1s)
+        kf_times: List[float] = []
+        ffprobe_bin = shutil.which("ffprobe")
+        if ffprobe_bin:
+            try:
+                probe = subprocess.run(
+                    [
+                        ffprobe_bin,
+                        "-v",
+                        "error",
+                        "-select_streams",
+                        "v:0",
+                        "-show_entries",
+                        "packet=pts_time,flags",
+                        "-of",
+                        "csv=p=0",
+                        str(vpath),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+                if probe.returncode == 0:
+                    for line in probe.stdout.splitlines():
+                        parts = line.strip().split(",")
+                        if len(parts) >= 2 and "K" in parts[1]:
+                            try:
+                                kf_times.append(float(parts[0]))
+                            except ValueError:
+                                pass
+            except Exception as exc:
+                logger.debug("ffprobe keyframe timestamp lookup failed: %s", exc)
+
+        w_out, h_out = 320, 180
+        vf_expr = f"scale={w_out}:{h_out}"
+        if geometry is not None and geometry.corners and len(geometry.corners) == 4:
+            xs = [float(c[0]) for c in geometry.corners]
+            ys = [float(c[1]) for c in geometry.corners]
+            x0 = max(0, int(math.floor(min(xs))))
+            y0 = max(0, int(math.floor(min(ys))))
+            cw = max(32, int(math.ceil(max(xs) - min(xs))))
+            ch = max(32, int(math.ceil(max(ys) - min(ys))))
+            w_out, h_out = 320, 320
+            vf_expr = f"crop={cw}:{ch}:{x0}:{y0},scale={w_out}:{h_out}"
+        frame_bytes = w_out * h_out
+        cmd = [
+            ffmpeg_bin,
+            "-v",
+            "error",
+            "-skip_frame",
+            "nokey",
+            "-i",
+            str(vpath),
+            "-vf",
+            vf_expr,
+            "-fps_mode",
+            "passthrough",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "gray",
+            "-",
+        ]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert proc.stdout is not None
+
+        spans: List[Tuple[float, float, float, float]] = []
+        prev_gray: Optional[np.ndarray] = None
+        anchor_gray: Optional[np.ndarray] = None
+        prev_t = 0.0
+        idx = 0
+        est_count = max(1, len(kf_times))
+
+        try:
+            while True:
+                if cancel_check is not None and cancel_check():
+                    proc.terminate()
+                    break
+                buf = proc.stdout.read(frame_bytes)
+                if len(buf) < frame_bytes:
+                    break
+                raw = np.frombuffer(buf, dtype=np.uint8).reshape((h_out, w_out))
+                if self.rotate:
+                    raw = _rotate_image(raw, self.rotate)
+                gray = cv2.GaussianBlur(raw, (5, 5), 1.0)
+
+                if idx < len(kf_times):
+                    t_sec = kf_times[idx]
+                else:
+                    t_sec = (duration_sec * idx / max(1, est_count)) if duration_sec > 0 else float(idx) * 2.0
+
+                if prev_gray is None:
+                    prev_gray = gray
+                    anchor_gray = gray
+                    prev_t = t_sec
+                    idx += 1
+                    continue
+
+                p_mean = float(np.mean(prev_gray))
+                c_mean = float(np.mean(gray))
+                if c_mean > 1e-3 and p_mean > 1e-3:
+                    sc = max(0.75, min(1.33, p_mean / c_mean))
+                    gray_norm = np.clip(gray.astype(np.float32) * sc, 0.0, 255.0).astype(np.uint8)
+                else:
+                    gray_norm = gray
+
+                pair_abs = cv2.absdiff(gray_norm, prev_gray)
+                pair_bin = (pair_abs > self.motion_pixel_thresh).astype(np.float32)
+                pair_ratio = float(np.mean(pair_bin))
+                anc_abs = cv2.absdiff(gray_norm, anchor_gray)
+                anc_bin = (anc_abs > self.motion_pixel_thresh).astype(np.float32)
+                anc_ratio = float(np.mean(anc_bin))
+
+                # 8x8 block-level max diff: catches quiet 1-piece moves & recaptures
+                # that complete between two I-frames (only ~0.5% global pixels, but >=12% of a square!)
+                bh, bw = pair_bin.shape[0] // 8, pair_bin.shape[1] // 8
+                pair_block_max = float(
+                    pair_bin[: bh * 8, : bw * 8].reshape(8, bh, 8, bw).mean(axis=(1, 3)).max()
+                )
+                anc_block_max = float(
+                    anc_bin[: bh * 8, : bw * 8].reshape(8, bh, 8, bw).mean(axis=(1, 3)).max()
+                )
+
+                is_active = (
+                    pair_ratio >= (self.activity_ratio_thresh * 0.5)
+                    or anc_ratio >= (self.anchor_diff_thresh * 0.5)
+                    or pair_block_max >= 0.10
+                    or anc_block_max >= 0.12
+                )
+                if is_active:
+                    spans.append((prev_t, t_sec, max(pair_ratio, pair_block_max * 0.2), max(anc_ratio, anc_block_max * 0.2)))
+                    if pair_ratio < self.activity_ratio_thresh * 0.3 and pair_block_max < 0.06:
+                        anchor_gray = gray
+                else:
+                    anchor_gray = gray
+
+                prev_gray = gray
+                prev_t = t_sec
+                idx += 1
+                if progress_cb is not None and duration_sec > 0:
+                    progress_cb(min(100.0, 100.0 * t_sec / duration_sec))
+        finally:
+            proc.stdout.close()
+            proc.wait()
+
+        if idx < 2:
+            return None
+        return spans
+
     def build_activity_index(
         self,
         video_path: Path,
@@ -142,85 +310,98 @@ class AdaptiveVideoTimelineScanner:
             duration_sec = (total_frames / video_fps) if total_frames > 0 else 0.0
             step = max(1, int(round(video_fps / self.coarse_fps)))
 
-            h_small: Optional[np.ndarray] = None
-            if geometry is not None and geometry.homography_matrix is not None:
-                scale_h = np.diag([320.0 / float(geometry.target_size), 320.0 / float(geometry.target_size), 1.0])
-                h_small = scale_h @ np.asarray(geometry.homography_matrix, dtype=np.float64)
+            # Ultra-fast FFmpeg I-frame path for long videos (>= 60s)
+            ffmpeg_spans: Optional[List[Tuple[float, float, float, float]]] = None
+            if duration_sec >= 60.0:
+                ffmpeg_spans = self._scan_keyframes_ffmpeg(
+                    vpath,
+                    duration_sec=duration_sec,
+                    geometry=geometry,
+                    progress_cb=progress_cb,
+                    cancel_check=cancel_check,
+                )
 
-            raw_events: List[Tuple[float, float, float]] = []  # (t_sec, pair_diff, anchor_diff)
-            prev_gray: Optional[np.ndarray] = None
-            anchor_gray: Optional[np.ndarray] = None
-            frame_idx = 0
+            raw_spans: List[Tuple[float, float, float, float]] = []
+            if ffmpeg_spans is not None:
+                raw_spans = ffmpeg_spans
+            else:
+                h_small: Optional[np.ndarray] = None
+                if geometry is not None and geometry.homography_matrix is not None:
+                    scale_h = np.diag([320.0 / float(geometry.target_size), 320.0 / float(geometry.target_size), 1.0])
+                    h_small = scale_h @ np.asarray(geometry.homography_matrix, dtype=np.float64)
 
-            while True:
-                if cancel_check is not None and cancel_check():
-                    break
-                if total_frames > 0 and frame_idx >= total_frames:
-                    break
+                prev_gray: Optional[np.ndarray] = None
+                anchor_gray: Optional[np.ndarray] = None
+                frame_idx = 0
 
-                if step >= 15 and total_frames > 0:
-                    cap.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
-                    ok, img = cap.read()
-                else:
-                    ok = True
-                    img = None
-                    if frame_idx > 0:
-                        for _ in range(step - 1):
-                            if not cap.grab():
-                                ok = False
-                                break
-                    if ok:
+                while True:
+                    if cancel_check is not None and cancel_check():
+                        break
+                    if total_frames > 0 and frame_idx >= total_frames:
+                        break
+
+                    if step >= 15 and total_frames > 0:
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
                         ok, img = cap.read()
+                    else:
+                        ok = True
+                        img = None
+                        if frame_idx > 0:
+                            for _ in range(step - 1):
+                                if not cap.grab():
+                                    ok = False
+                                    break
+                        if ok:
+                            ok, img = cap.read()
 
-                if not ok or img is None:
-                    break
+                    if not ok or img is None:
+                        break
 
-                img = _rotate_image(img, self.rotate)
-                gray = self._preprocess_coarse(img, h_small)
-                t_sec = float(frame_idx) / video_fps
+                    img = _rotate_image(img, self.rotate)
+                    gray = self._preprocess_coarse(img, h_small)
+                    t_sec = float(frame_idx) / video_fps
 
-                if prev_gray is None:
-                    prev_gray = gray
-                    anchor_gray = gray
-                    frame_idx += step
-                    continue
-
-                # Exposure-normalized pair diff and anchor diff
-                p_mean = float(np.mean(prev_gray))
-                c_mean = float(np.mean(gray))
-                if c_mean > 1e-3 and p_mean > 1e-3:
-                    sc = max(0.75, min(1.33, p_mean / c_mean))
-                    gray_norm = np.clip(gray.astype(np.float32) * sc, 0.0, 255.0).astype(np.uint8)
-                else:
-                    gray_norm = gray
-
-                pair_abs = cv2.absdiff(gray_norm, prev_gray)
-                pair_ratio = float(np.count_nonzero(pair_abs > self.motion_pixel_thresh)) / float(pair_abs.size)
-
-                anc_abs = cv2.absdiff(gray_norm, anchor_gray)
-                anc_ratio = float(np.count_nonzero(anc_abs > self.motion_pixel_thresh)) / float(anc_abs.size)
-
-                if pair_ratio >= self.activity_ratio_thresh or anc_ratio >= self.anchor_diff_thresh:
-                    raw_events.append((t_sec, pair_ratio, anc_ratio))
-                    if pair_ratio < self.activity_ratio_thresh * 0.5:
-                        # Settled into a new board state: advance anchor
+                    if prev_gray is None:
+                        prev_gray = gray
                         anchor_gray = gray
-                else:
-                    anchor_gray = gray
+                        frame_idx += step
+                        continue
 
-                prev_gray = gray
-                if progress_cb is not None and total_frames > 0:
-                    progress_cb(min(100.0, 100.0 * frame_idx / total_frames))
-                frame_idx += step
+                    # Exposure-normalized pair diff and anchor diff
+                    p_mean = float(np.mean(prev_gray))
+                    c_mean = float(np.mean(gray))
+                    if c_mean > 1e-3 and p_mean > 1e-3:
+                        sc = max(0.75, min(1.33, p_mean / c_mean))
+                        gray_norm = np.clip(gray.astype(np.float32) * sc, 0.0, 255.0).astype(np.uint8)
+                    else:
+                        gray_norm = gray
+
+                    pair_abs = cv2.absdiff(gray_norm, prev_gray)
+                    pair_ratio = float(np.count_nonzero(pair_abs > self.motion_pixel_thresh)) / float(pair_abs.size)
+
+                    anc_abs = cv2.absdiff(gray_norm, anchor_gray)
+                    anc_ratio = float(np.count_nonzero(anc_abs > self.motion_pixel_thresh)) / float(anc_abs.size)
+
+                    if pair_ratio >= self.activity_ratio_thresh or anc_ratio >= self.anchor_diff_thresh:
+                        raw_spans.append((t_sec, t_sec, pair_ratio, anc_ratio))
+                        if pair_ratio < self.activity_ratio_thresh * 0.5:
+                            anchor_gray = gray
+                    else:
+                        anchor_gray = gray
+
+                    prev_gray = gray
+                    if progress_cb is not None and total_frames > 0:
+                        progress_cb(min(100.0, 100.0 * frame_idx / total_frames))
+                    frame_idx += step
 
             # Always include an initial calibration window at the start of the video
             windows: List[ActivityWindow] = []
             init_end = min(duration_sec if duration_sec > 0 else 4.0, 4.0)
             intervals: List[List[float]] = [[0.0, init_end, 0.0, 0.0]]
 
-            for t_sec, p_r, a_r in raw_events:
-                s_t = max(0.0, t_sec - self.pre_pad_sec)
-                e_t = t_sec + self.post_pad_sec
+            for span_s, span_e, p_r, a_r in raw_spans:
+                s_t = max(0.0, span_s - self.pre_pad_sec)
+                e_t = span_e + self.post_pad_sec
                 if duration_sec > 0:
                     e_t = min(duration_sec, e_t)
                 if intervals and s_t <= intervals[-1][1] + self.merge_gap_sec:

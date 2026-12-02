@@ -916,8 +916,11 @@ class SystemOrchestrator:
                             # Keep future-ply squares matching post-m_next intermediate state while verifying m_next
                             b_rem = b_step.copy()
                             for mf in remaining_after:
+                                mf_to = chess.square_name(mf.to_square)
                                 for sqf in self.candidate_generator.get_affected_squares(b_rem, mf):
-                                    if sqf not in aff_cur:
+                                    # Also synthesize intermediate state on recapture squares (mf_to == m_next.to_square)
+                                    # where a later ply overwrote the piece placed by m_next.
+                                    if (sqf not in aff_cur) or (sqf == mf_to):
                                         mid_cls = board_square_to_piece_class(b_step, chess.parse_square(sqf))
                                         mv_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
                                         mv_vec[PIECE_CLASSES.index(mid_cls)] = 0.99
@@ -1296,6 +1299,23 @@ class SystemOrchestrator:
                 blended = 0.30 * probs_vec + 0.70 * prior_vec
                 refined[sq] = probabilities_to_cell_observation(sq, blended, occupancy_threshold=occ_thr)
 
+        def _color_aware_match_prob(obs_cell: Any, exp_c: str) -> float:
+            p_exact = float(obs_cell.probabilities.get(exp_c, 0.0))
+            if exp_c == "empty":
+                return p_exact
+            pref = exp_c[0]
+            p_color = sum(float(v) for k, v in obs_cell.probabilities.items() if k.startswith(pref))
+            return max(p_exact, 0.88 * p_color) if p_color >= 0.55 else p_exact
+
+        def _is_hard_mismatch(obs_cell: Any, exp_c: str) -> bool:
+            pred = obs_cell.predicted_piece or "empty"
+            if pred == exp_c:
+                return False
+            if exp_c != "empty" and pred != "empty" and pred[0] == exp_c[0]:
+                # Same-color subtype confusion (e.g. wooden bQ vs bN) is not a hard mismatch
+                return False
+            return True
+
         # Rapid 2-ply check: if both players moved within one settling window (3..8 changed squares),
         # check whether a legal 2-ply sequence (m1, m2) matches the whole-board posterior much better than any 1-ply move.
         fused_deltas = {
@@ -1312,8 +1332,9 @@ class SystemOrchestrator:
                 b_tmp = board.copy()
                 b_tmp.push(m1)
                 ok_probs = [
-                    refined[sq].probabilities.get(
-                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)), 0.0
+                    _color_aware_match_prob(
+                        refined[sq],
+                        board_square_to_piece_class(b_tmp, chess.parse_square(sq)),
                     )
                     for sq in active_changed
                 ]
@@ -1334,14 +1355,17 @@ class SystemOrchestrator:
                 aff2 = set(self.candidate_generator.get_affected_squares(b2, m2))
                 b2.push(m2)
                 union = aff1 | aff2
+                eval_sqs = union | active_changed
                 sc_list = [
-                    refined[sq].probabilities.get(
-                        board_square_to_piece_class(b2, chess.parse_square(sq)), 0.0
+                    _color_aware_match_prob(
+                        refined[sq],
+                        board_square_to_piece_class(b2, chess.parse_square(sq)),
                     )
-                    for sq in union
+                    for sq in eval_sqs
                 ]
                 pair_vis = float(sum(sc_list) / len(sc_list)) if sc_list else 0.0
-                if pair_vis >= 0.72 and pair_vis > best_1ply_v + 0.15:
+                pair_min = min(sc_list) if sc_list else 0.0
+                if pair_vis >= 0.72 and pair_min >= 0.25 and pair_vis > best_1ply_v + 0.15:
                     if best_pair is None or pair_vis > best_pair[0]:
                         best_pair = (pair_vis, m1, m2, aff2)
 
@@ -1353,7 +1377,9 @@ class SystemOrchestrator:
             b_mid = board.copy()
             b_mid.push(m1_j)
             aff1_j = set(self.candidate_generator.get_affected_squares(board, m1_j))
-            for sq in (aff2_j - aff1_j):
+            recap_sq = chess.square_name(m2_j.to_square)
+            synth_sqs = (aff2_j - aff1_j) | ({recap_sq} if recap_sq == chess.square_name(m1_j.to_square) else set())
+            for sq in synth_sqs:
                 mid_cls = board_square_to_piece_class(b_mid, chess.parse_square(sq))
                 mid_vec = np.full(len(PIECE_CLASSES), 0.01 / max(1, len(PIECE_CLASSES) - 1), dtype=np.float32)
                 mid_vec[PIECE_CLASSES.index(mid_cls)] = 0.99
@@ -1378,7 +1404,10 @@ class SystemOrchestrator:
                         if (
                             f_sq not in changed_for_2ply
                             and t_sq not in changed_for_2ply
-                            and target_map[t_sq].predicted_piece == board_square_to_piece_class(b_cur, m_cand.to_square)
+                            and not _is_hard_mismatch(
+                                target_map[t_sq],
+                                board_square_to_piece_class(b_cur, m_cand.to_square),
+                            )
                         ):
                             continue
                         b_nxt = b_cur.copy()
@@ -1391,9 +1420,9 @@ class SystemOrchestrator:
                         mismatches = 0
                         for sq in CHESS_SQUARES:
                             ec = board_square_to_piece_class(b_nxt, chess.parse_square(sq))
-                            p_val = target_map[sq].probabilities.get(ec, 0.0)
+                            p_val = _color_aware_match_prob(target_map[sq], ec)
                             match_sum += p_val
-                            if target_map[sq].predicted_piece != ec and (changed_vis[sq] or target_map[sq].confidence >= 0.78):
+                            if _is_hard_mismatch(target_map[sq], ec) and (changed_vis[sq] or target_map[sq].confidence >= 0.78):
                                 mismatches += 1
                         next_beam.append((match_sum - 1.5 * mismatches, b_nxt, path + [m_cand]))
                 next_beam.sort(key=lambda x: x[0], reverse=True)
@@ -1403,9 +1432,9 @@ class SystemOrchestrator:
                 top_b = beam[0][1]
                 rem_err = [
                     sq for sq in active_changed
-                    if board_square_to_piece_class(top_b, chess.parse_square(sq)) != target_map[sq].predicted_piece
+                    if _is_hard_mismatch(target_map[sq], board_square_to_piece_class(top_b, chess.parse_square(sq)))
                 ]
-                if len(rem_err) <= 1 and len(beam[0][2]) >= 2:
+                if len(rem_err) == 0 and len(beam[0][2]) >= 2:
                     break
 
             if beam and len(beam[0][2]) >= 2:
@@ -1416,14 +1445,17 @@ class SystemOrchestrator:
                 for mp in top_path:
                     union_aff.update(self.candidate_generator.get_affected_squares(b_walk, mp))
                     b_walk.push(mp)
+                eval_union = union_aff | active_changed
                 sc_union = [
-                    target_map[sq].probabilities.get(
-                        board_square_to_piece_class(top_board, chess.parse_square(sq)), 0.0
+                    _color_aware_match_prob(
+                        target_map[sq],
+                        board_square_to_piece_class(top_board, chess.parse_square(sq)),
                     )
-                    for sq in union_aff
+                    for sq in eval_union
                 ]
                 mean_union = float(sum(sc_union) / len(sc_union)) if sc_union else 0.0
-                if mean_union >= 0.72 and mean_union > best_1ply_v + 0.15:
+                min_union = min(sc_union) if sc_union else 0.0
+                if mean_union >= 0.72 and min_union >= 0.20 and mean_union > best_1ply_v + 0.15:
                     m1_b = top_path[0]
                     self._pending_two_ply_second_move = top_path[1]
                     self._pending_rapid_queue = deque(top_path[2:])
