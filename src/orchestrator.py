@@ -42,6 +42,7 @@ from src.core.datatypes import (
     MoveHypothesis,
     PipelineState,
     SessionManifest,
+    SquareVisibilityState,
     TrackingMetrics,
 )
 from src.ml.piece_classifier import (
@@ -682,7 +683,12 @@ class SystemOrchestrator:
                     )
                     self._last_padded_warped = padded_warped
                     self._last_valid_mask = valid_mask_800
-                    rois = self.roi_extractor.extract_all_rois(padded_warped, orientation=self._orientation)
+                    rois = self.roi_extractor.extract_all_rois(
+                        padded_warped,
+                        orientation=self._orientation,
+                        inverse_homography=self._board_geometry.to_numpy_inverse_homography(),
+                        valid_mask=valid_mask_800,
+                    )
                     self._last_rois = {sq: item[0] for sq, item in rois.items()}
                     patches = {sq: item[1] for sq, item in rois.items()}
 
@@ -783,16 +789,35 @@ class SystemOrchestrator:
                     if self._last_cell_obs is not None:
                         self._last_stable_raw_obs = self._last_cell_obs
 
-                # Attach per-square hand occlusion ratios and motion intensity
+                # Attach per-square hand occlusion, visibility state, temporal weight, and motion intensity
                 occ_ratios = hand_detection.occlusion_ratios or {}
                 sq_motion = motion_metrics.square_motion_scores or {}
+                truncated_squares: List[str] = []
                 for sq in CHESS_SQUARES:
                     if sq in cell_obs:
+                        is_occ = (sq in occluded_squares) or cell_obs[sq].is_occluded
+                        occ_r = float(occ_ratios.get(sq, 1.0 if sq in occluded_squares else 0.0))
+                        roi_meta = self._last_rois.get(sq) if self._last_rois else None
+                        vis_ratio = float(roi_meta.visibility_ratio) if roi_meta is not None else 1.0
+                        vis_state = roi_meta.visibility_state if roi_meta is not None else SquareVisibilityState.VISIBLE
+                        if is_occ:
+                            vis_state = SquareVisibilityState.OCCLUDED
+                        if vis_state in (SquareVisibilityState.OUT_OF_FRAME, SquareVisibilityState.PARTIAL):
+                            truncated_squares.append(sq)
+                        if vis_state in (SquareVisibilityState.OCCLUDED, SquareVisibilityState.OUT_OF_FRAME, SquareVisibilityState.UNKNOWN):
+                            t_weight = 0.0
+                        elif vis_state == SquareVisibilityState.PARTIAL:
+                            t_weight = 0.5
+                        else:
+                            t_weight = 1.0
                         cell_obs[sq] = cell_obs[sq].model_copy(
                             update={
-                                "is_occluded": (sq in occluded_squares) or cell_obs[sq].is_occluded,
-                                "occlusion_ratio": float(occ_ratios.get(sq, 1.0 if sq in occluded_squares else 0.0)),
+                                "is_occluded": is_occ,
+                                "occlusion_ratio": occ_r,
                                 "motion_level": float(sq_motion.get(sq, 0.0)),
+                                "visibility_state": vis_state,
+                                "visibility_ratio": vis_ratio,
+                                "temporal_weight": t_weight,
                             }
                         )
 
@@ -813,6 +838,7 @@ class SystemOrchestrator:
                     motion_metrics=motion_metrics,
                     hand_detection=hand_detection,
                     tracking_metrics=self._last_tracking_metrics,
+                    truncated_squares=sorted(truncated_squares),
                 )
             else:
                 # Board not yet located

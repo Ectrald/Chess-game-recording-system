@@ -22,6 +22,7 @@ from src.core.datatypes import (
     DecisionResult,
     DecisionStatus,
     MoveHypothesis,
+    SquareVisibilityState,
 )
 
 logger = logging.getLogger(__name__)
@@ -103,6 +104,27 @@ class DecisionGate:
                 margin=margin,
                 top_hypotheses=top_slice,
                 uncertain_squares=sorted(critically_occluded),
+            )
+
+        # 2b. Square visibility guard (out-of-frame / truncated edge squares)
+        low_visibility: List[str] = []
+        for sq in top_hypo.changed_squares:
+            cell = observation.cells.get(sq)
+            if cell is not None:
+                vis_state = getattr(cell, "visibility_state", SquareVisibilityState.VISIBLE)
+                vis_ratio = float(getattr(cell, "visibility_ratio", 1.0))
+                if vis_state in (SquareVisibilityState.OUT_OF_FRAME, SquareVisibilityState.UNKNOWN) or vis_ratio < 0.35:
+                    low_visibility.append(sq)
+
+        if low_visibility:
+            return DecisionResult(
+                status=DecisionStatus.UNCERTAIN,
+                rejection_reason=(
+                    f"LOW_SQUARE_VISIBILITY: move squares {sorted(low_visibility)} are out of frame or truncated"
+                ),
+                margin=margin,
+                top_hypotheses=top_slice,
+                uncertain_squares=sorted(low_visibility),
             )
 
         # 3. Absolute score threshold check
