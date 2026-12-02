@@ -664,11 +664,40 @@ class ChessWebDashboard {
     }
   }
 
+  formatMoveTime(sec) {
+    if (sec === null || sec === undefined || Number.isNaN(Number(sec))) return "";
+    const total = Math.max(0, Math.floor(Number(sec)));
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  }
+
   updateMoveTable(history, latestEval, activePly = null) {
     if (!history) return;
 
     this.movesBodyEl.innerHTML = "";
     const totalMoves = Math.ceil(history.length / 2);
+
+    const renderMoveCell = (td, plyObj) => {
+      if (!plyObj) return;
+      const ts = plyObj.move_end_sec ?? plyObj.timestamp;
+      const tsStr = this.formatMoveTime(ts);
+      td.textContent = plyObj.san;
+      if (tsStr) {
+        const span = document.createElement("span");
+        span.className = "move-ts";
+        span.style.cssText = "font-size:0.72em;color:var(--text-dim,#888);margin-left:4px;";
+        span.textContent = `[${tsStr}]`;
+        td.appendChild(span);
+      }
+      if (plyObj.think_duration_sec !== null && plyObj.think_duration_sec !== undefined) {
+        td.title = `Время хода: ${tsStr || "—"} | Раздумье: ${Number(plyObj.think_duration_sec).toFixed(1)}s`;
+      }
+      if (activePly === plyObj.ply) td.classList.add("active-ply");
+      td.addEventListener("click", () => this.setViewPly(plyObj.ply));
+    };
 
     for (let m = 0; m < totalMoves; m++) {
       const moveNum = m + 1;
@@ -686,19 +715,11 @@ class ChessWebDashboard {
 
       const tdWhite = document.createElement("td");
       tdWhite.className = "move-white move-cell";
-      if (whitePly) {
-        tdWhite.textContent = whitePly.san;
-        if (activePly === whitePly.ply) tdWhite.classList.add("active-ply");
-        tdWhite.addEventListener("click", () => this.setViewPly(whitePly.ply));
-      }
+      renderMoveCell(tdWhite, whitePly);
 
       const tdBlack = document.createElement("td");
       tdBlack.className = "move-black move-cell";
-      if (blackPly) {
-        tdBlack.textContent = blackPly.san;
-        if (activePly === blackPly.ply) tdBlack.classList.add("active-ply");
-        tdBlack.addEventListener("click", () => this.setViewPly(blackPly.ply));
-      }
+      renderMoveCell(tdBlack, blackPly);
 
       const tdEval = document.createElement("td");
       tdEval.className = "move-eval";

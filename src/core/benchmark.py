@@ -187,3 +187,139 @@ class BenchmarkEvaluator:
             mean_latency_sec=mean_lat,
             game_headers=self.gt.headers,
         )
+
+
+class AlignmentErrorWindow(BaseModel):
+    """Pinpoints a ground-truth mismatch or missed move to a video timestamp interval."""
+    ply: int = Field(ge=1)
+    expected_san: str
+    expected_uci: str
+    predicted_san: Optional[str] = None
+    predicted_uci: Optional[str] = None
+    error_kind: str = Field(description="'mismatch' | 'missed' | 'extra'")
+    video_window_start_sec: float = Field(ge=0.0)
+    video_window_end_sec: Optional[float] = Field(default=None, ge=0.0)
+
+
+class ExtendedBenchmarkMetrics(BaseModel):
+    """Extended acceptance & diagnostic metrics for real long-form benchmark videos."""
+    total_gt_plies: int = Field(ge=0)
+    predicted_plies: int = Field(ge=0)
+    matched_plies: int = Field(ge=0)
+    move_accuracy_pct: float = Field(ge=0.0, le=100.0)
+    false_commits: int = Field(default=0, ge=0)
+    missed_moves: int = Field(default=0, ge=0)
+    first_error_ply: Optional[int] = None
+    final_fen_exact_match: bool = False
+    error_windows: List[AlignmentErrorWindow] = Field(default_factory=list)
+
+
+class GroundTruthTimelineAligner:
+    """Aligns predicted MoveEvents with timestamps against a ground-truth PGN to isolate error intervals."""
+
+    def __init__(self, ground_truth: Union[BenchmarkGroundTruth, str, Path]) -> None:
+        self.gt = ground_truth if isinstance(ground_truth, BenchmarkGroundTruth) else BenchmarkGroundTruth(ground_truth)
+
+    def align(
+        self,
+        predicted_moves: List[MoveEvent],
+        video_duration_sec: Optional[float] = None,
+    ) -> ExtendedBenchmarkMetrics:
+        matched = 0
+        false_commits = 0
+        first_err: Optional[int] = None
+        windows: List[AlignmentErrorWindow] = []
+
+        n_gt = self.gt.total_plies
+        n_pred = len(predicted_moves)
+        n_common = min(n_gt, n_pred)
+
+        for i in range(n_common):
+            pred = predicted_moves[i]
+            exp_uci = self.gt.ucis[i]
+            exp_san = self.gt.sans[i]
+            exp_fen = self.gt.fens_after[i]
+            fen_ok = compute_fen_distance(pred.fen_after, exp_fen) == 0
+
+            if pred.move_uci == exp_uci and fen_ok:
+                matched += 1
+            else:
+                false_commits += 1
+                if first_err is None:
+                    first_err = i + 1
+                t_prev = (
+                    (predicted_moves[i - 1].move_end_sec or predicted_moves[i - 1].timestamp)
+                    if i > 0
+                    else 0.0
+                )
+                t_cur = pred.move_end_sec if pred.move_end_sec is not None else pred.timestamp
+                windows.append(
+                    AlignmentErrorWindow(
+                        ply=i + 1,
+                        expected_san=exp_san,
+                        expected_uci=exp_uci,
+                        predicted_san=pred.move_san,
+                        predicted_uci=pred.move_uci,
+                        error_kind="mismatch",
+                        video_window_start_sec=round(max(0.0, float(t_prev)), 2),
+                        video_window_end_sec=round(max(float(t_prev), float(t_cur)), 2),
+                    )
+                )
+
+        missed = max(0, n_gt - n_pred)
+        if missed > 0:
+            if first_err is None:
+                first_err = n_pred + 1
+            t_last = (
+                (predicted_moves[-1].move_end_sec or predicted_moves[-1].timestamp)
+                if predicted_moves
+                else 0.0
+            )
+            for j in range(n_pred, n_gt):
+                windows.append(
+                    AlignmentErrorWindow(
+                        ply=j + 1,
+                        expected_san=self.gt.sans[j],
+                        expected_uci=self.gt.ucis[j],
+                        error_kind="missed",
+                        video_window_start_sec=round(max(0.0, float(t_last)), 2),
+                        video_window_end_sec=round(float(video_duration_sec), 2) if video_duration_sec is not None else None,
+                    )
+                )
+
+        if n_pred > n_gt:
+            false_commits += n_pred - n_gt
+            for k in range(n_gt, n_pred):
+                pred = predicted_moves[k]
+                t_start = pred.move_start_sec if pred.move_start_sec is not None else pred.timestamp
+                t_end = pred.move_end_sec if pred.move_end_sec is not None else pred.timestamp
+                windows.append(
+                    AlignmentErrorWindow(
+                        ply=k + 1,
+                        expected_san="-",
+                        expected_uci="-",
+                        predicted_san=pred.move_san,
+                        predicted_uci=pred.move_uci,
+                        error_kind="extra",
+                        video_window_start_sec=round(max(0.0, float(t_start)), 2),
+                        video_window_end_sec=round(max(float(t_start), float(t_end)), 2),
+                    )
+                )
+
+        acc = (100.0 * matched / float(n_gt)) if n_gt > 0 else 0.0
+        final_ok = bool(
+            n_gt > 0
+            and n_pred == n_gt
+            and predicted_moves[-1].fen_after == self.gt.fens_after[-1]
+        )
+        return ExtendedBenchmarkMetrics(
+            total_gt_plies=n_gt,
+            predicted_plies=n_pred,
+            matched_plies=matched,
+            move_accuracy_pct=round(acc, 2),
+            false_commits=false_commits,
+            missed_moves=missed,
+            first_error_ply=first_err,
+            final_fen_exact_match=final_ok,
+            error_windows=windows,
+        )

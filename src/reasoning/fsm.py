@@ -62,6 +62,7 @@ class GameFSM:
         self._uncertain_motion_streak: int = 0
         self._last_decision: Optional[DecisionResult] = None
         self._last_timestamp: float = 0.0
+        self._last_move_onset_sec: Optional[float] = None
 
     @property
     def current_state(self) -> FSMState:
@@ -85,6 +86,11 @@ class GameFSM:
         """Number of consecutive stable observations currently in the verification buffer."""
         return len(self._verify_buffer)
 
+    @property
+    def last_move_onset_sec(self) -> Optional[float]:
+        """Timestamp in seconds when the current/most recent move disturbance began."""
+        return self._last_move_onset_sec
+
     def reset(self) -> None:
         """Resets FSM to IDLE initial state and clears all internal buffers."""
         self._state = FSMState.IDLE
@@ -93,6 +99,7 @@ class GameFSM:
         self._lost_frame_count = 0
         self._uncertain_motion_streak = 0
         self._last_decision = None
+        self._last_move_onset_sec = None
 
     def pause(self) -> None:
         """Pauses processing if in active recording state."""
@@ -219,6 +226,7 @@ class GameFSM:
 
         elif self._state == FSMState.STABLE:
             if active_disturbance:
+                self._last_move_onset_sec = observation.timestamp
                 self._set_state(FSMState.MOVING, observation)
 
         elif self._state == FSMState.MOVING:
@@ -284,7 +292,12 @@ class GameFSM:
 
                             if decision.status == DecisionStatus.ACCEPTED and decision.accepted_hypothesis:
                                 try:
-                                    self.game_state_manager.commit(decision.accepted_hypothesis, observation)
+                                    self.game_state_manager.commit(
+                                        decision.accepted_hypothesis,
+                                        observation,
+                                        move_start_sec=self._last_move_onset_sec,
+                                    )
+                                    self._last_move_onset_sec = None
                                     self._set_state(FSMState.STABLE, observation)
                                 except Exception as exc:
                                     logger.error("Failed to commit accepted hypothesis %s: %s", decision.accepted_hypothesis.move_uci, exc)

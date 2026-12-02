@@ -403,6 +403,18 @@ class AnalysisConfig(BaseModel):
     )
 
 
+class DiagnosticConfig(BaseModel):
+    """Configuration for multi-layer per-frame diagnostic bundle capture."""
+    enabled: bool = Field(default=True, description="Enable structured diagnostic bundle archival")
+    capture_on_uncertain: bool = Field(default=True, description="Capture bundle when DecisionGate returns UNCERTAIN")
+    capture_on_illegal_attempt: bool = Field(default=True, description="Capture bundle on illegal move anomalies")
+    capture_on_manual_override: bool = Field(default=True, description="Capture bundle on manual resolution/moves")
+    capture_on_tracking_lost: bool = Field(default=True, description="Capture bundle when board tracking is lost")
+    capture_on_auto_undo: bool = Field(default=True, description="Capture bundle when Auto-Undo triggers")
+    periodic_every_n_frames: int = Field(default=0, ge=0, description="Optional periodic dump interval (0=disabled)")
+    max_bundles_per_session: int = Field(default=100, ge=1, le=1000, description="Ring-buffer cap per session")
+
+
 class PersistenceConfig(BaseModel):
     """Configuration for event journal persistence and evidence artifact retention."""
     base_dir: str = Field(
@@ -428,6 +440,10 @@ class PersistenceConfig(BaseModel):
     sync_to_disk: bool = Field(
         default=True,
         description="Whether to perform os.fsync after every atomic move event write",
+    )
+    diagnostics: DiagnosticConfig = Field(
+        default_factory=DiagnosticConfig,
+        description="Structured 6-layer diagnostic bundle capture settings",
     )
 
 

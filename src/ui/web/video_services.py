@@ -17,6 +17,7 @@ import numpy as np
 from src.core.config import AppConfig
 from src.core.datatypes import Frame
 from src.orchestrator import SystemOrchestrator
+from src.vision.video_timeline import AdaptiveVideoTimelineScanner
 
 logger = logging.getLogger(__name__)
 
@@ -318,12 +319,18 @@ class VideoTranscriptionManager:
             "total_frames": 0,
             "plies_found": 0,
             "moves": [],
+            "move_timings": [],
+            "activity_windows_count": 0,
             "error": None,
         }
 
     def get_status(self) -> Dict[str, Any]:
         with self._lock:
-            return dict(self._status, moves=list(self._status["moves"]))
+            return dict(
+                self._status,
+                moves=list(self._status["moves"]),
+                move_timings=list(self._status.get("move_timings", [])),
+            )
 
     def start(
         self,
@@ -332,6 +339,7 @@ class VideoTranscriptionManager:
         black_player: str = "Black Player",
         session_id: Optional[str] = None,
         target_fps: float = 6.0,
+        adaptive_scan: bool = True,
         on_update: Optional[Callable[[Dict[str, Any]], None]] = None,
         on_finished: Optional[Callable[[Dict[str, Any]], None]] = None,
     ) -> Dict[str, Any]:
@@ -356,12 +364,14 @@ class VideoTranscriptionManager:
                 "total_frames": 0,
                 "plies_found": 0,
                 "moves": [],
+                "move_timings": [],
+                "activity_windows_count": 0,
                 "error": None,
             }
 
         self._thread = threading.Thread(
             target=self._run_job,
-            args=(video_path, target_sid, white_player, black_player, target_fps, on_update, on_finished),
+            args=(video_path, target_sid, white_player, black_player, target_fps, adaptive_scan, on_update, on_finished),
             name=f"VideoTranscribe-{job_id}",
             daemon=True,
         )
@@ -373,6 +383,21 @@ class VideoTranscriptionManager:
         if self._thread is not None and self._thread.is_alive():
             self._thread.join(timeout=2.0)
 
+    @staticmethod
+    def _serialize_timings(history: List[Any]) -> List[Dict[str, Any]]:
+        return [
+            {
+                "ply": m.ply,
+                "san": m.move_san,
+                "uci": m.move_uci,
+                "move_start_sec": m.move_start_sec,
+                "move_end_sec": m.move_end_sec,
+                "think_duration_sec": m.think_duration_sec,
+                "video_frame_id": m.video_frame_id,
+            }
+            for m in history
+        ]
+
     def _run_job(
         self,
         video_path: Path,
@@ -380,6 +405,7 @@ class VideoTranscriptionManager:
         white_player: str,
         black_player: str,
         target_fps: float,
+        adaptive_scan: bool,
         on_update: Optional[Callable[[Dict[str, Any]], None]],
         on_finished: Optional[Callable[[Dict[str, Any]], None]],
     ) -> None:
@@ -397,72 +423,109 @@ class VideoTranscriptionManager:
             if not math.isfinite(video_fps) or video_fps <= 0 or video_fps > 120.0:
                 video_fps = 30.0
             total_raw = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+            duration_sec = (total_raw / video_fps) if total_raw > 0 else 0.0
             stride = max(1, int(round(video_fps / max(1.0, target_fps))))
 
             orch = SystemOrchestrator(config=cfg, session_id=session_id)
             orch.start_session(white_player=white_player, black_player=black_player)
 
-            with self._lock:
-                self._status["total_frames"] = max(1, total_raw // stride) if total_raw > 0 else 0
-
-            raw_idx = 0
+            use_adaptive = bool(adaptive_scan and duration_sec >= 60.0)
             processed = 0
-            consecutive_failures = 0
             last_notify = 0.0
 
-            while not self._cancel_event.is_set():
-                ok = cap.grab()
-                if not ok:
-                    break
-                if raw_idx % stride == 0:
-                    ret, img = cap.retrieve()
-                    if not ret or img is None:
-                        consecutive_failures += 1
-                        if consecutive_failures >= 5:
-                            break
-                        raw_idx += 1
-                        continue
-                    consecutive_failures = 0
-                    if cfg.camera.rotate == 90:
-                        img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
-                    elif cfg.camera.rotate == 180:
-                        img = cv2.rotate(img, cv2.ROTATE_180)
-                    elif cfg.camera.rotate == 270:
-                        img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
-                    h, w = img.shape[:2]
-                    frame = Frame(
-                        frame_id=raw_idx,
-                        timestamp=float(raw_idx) / video_fps,
-                        image=img,
-                        width=w,
-                        height=h,
-                    )
+            if use_adaptive:
+                cap.release()
+                cap = None
+                scanner = AdaptiveVideoTimelineScanner(
+                    replay_fps=max(6.0, float(target_fps)),
+                    rotate=cfg.camera.rotate,
+                )
+                windows = scanner.build_activity_index(video_path)
+                est_frames = max(1, int(sum((w.end_sec - w.start_sec) * max(6.0, float(target_fps)) for w in windows)))
+                with self._lock:
+                    self._status["total_frames"] = est_frames
+                    self._status["activity_windows_count"] = len(windows)
+
+                for frame in scanner.iter_windowed_frames(video_path, windows):
+                    if self._cancel_event.is_set():
+                        break
                     orch.process_frame(frame)
                     processed += 1
-
                     now = time.monotonic()
                     if now - last_notify >= 0.4:
                         last_notify = now
                         hist = orch.state_manager.history
-                        pct = (
-                            min(99.0, 100.0 * raw_idx / total_raw)
-                            if total_raw > 0
-                            else 0.0
-                        )
+                        pct = min(99.0, 100.0 * frame.frame_id / max(1, total_raw)) if total_raw > 0 else 0.0
                         with self._lock:
                             self._status["progress_pct"] = round(pct, 1)
                             self._status["frames_processed"] = processed
                             self._status["plies_found"] = len(hist)
                             self._status["moves"] = [m.move_san for m in hist]
+                            self._status["move_timings"] = self._serialize_timings(hist)
                         if on_update:
                             on_update(self.get_status())
-                raw_idx += 1
+            else:
+                with self._lock:
+                    self._status["total_frames"] = max(1, total_raw // stride) if total_raw > 0 else 0
+
+                raw_idx = 0
+                consecutive_failures = 0
+
+                while not self._cancel_event.is_set():
+                    ok = cap.grab()
+                    if not ok:
+                        break
+                    if raw_idx % stride == 0:
+                        ret, img = cap.retrieve()
+                        if not ret or img is None:
+                            consecutive_failures += 1
+                            if consecutive_failures >= 5:
+                                break
+                            raw_idx += 1
+                            continue
+                        consecutive_failures = 0
+                        if cfg.camera.rotate == 90:
+                            img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+                        elif cfg.camera.rotate == 180:
+                            img = cv2.rotate(img, cv2.ROTATE_180)
+                        elif cfg.camera.rotate == 270:
+                            img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                        h, w = img.shape[:2]
+                        frame = Frame(
+                            frame_id=raw_idx,
+                            timestamp=float(raw_idx) / video_fps,
+                            image=img,
+                            width=w,
+                            height=h,
+                        )
+                        orch.process_frame(frame)
+                        processed += 1
+
+                        now = time.monotonic()
+                        if now - last_notify >= 0.4:
+                            last_notify = now
+                            hist = orch.state_manager.history
+                            pct = (
+                                min(99.0, 100.0 * raw_idx / total_raw)
+                                if total_raw > 0
+                                else 0.0
+                            )
+                            with self._lock:
+                                self._status["progress_pct"] = round(pct, 1)
+                                self._status["frames_processed"] = processed
+                                self._status["plies_found"] = len(hist)
+                                self._status["moves"] = [m.move_san for m in hist]
+                                self._status["move_timings"] = self._serialize_timings(hist)
+                            if on_update:
+                                on_update(self.get_status())
+                    raw_idx += 1
 
             if processed == 0 and not self._cancel_event.is_set():
                 raise RuntimeError("Video stream contained 0 decodable frames")
 
             manifest = orch.stop()
-            moves_list = [m.move_san for m in orch.state_manager.history]
+            final_hist = orch.state_manager.history
+            moves_list = [m.move_san for m in final_hist]
             diag_err = None
             if (
                 manifest.total_plies == 0
@@ -476,6 +539,7 @@ class VideoTranscriptionManager:
                 self._status["frames_processed"] = processed
                 self._status["plies_found"] = manifest.total_plies
                 self._status["moves"] = moves_list
+                self._status["move_timings"] = self._serialize_timings(final_hist)
                 self._status["error"] = diag_err
 
             snap = self.get_status()

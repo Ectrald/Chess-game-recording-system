@@ -78,6 +78,7 @@ class GameStateManager:
         self,
         hypothesis: MoveHypothesis,
         observation: BoardObservation,
+        move_start_sec: Optional[float] = None,
     ) -> MoveEvent:
         """Atomically commits a verified move hypothesis to the authoritative game state.
 
@@ -127,6 +128,15 @@ class GameStateManager:
             self._board.push(move)
             fen_after = self._board.fen()
 
+            end_sec = float(observation.timestamp)
+            start_sec = float(move_start_sec) if move_start_sec is not None else end_sec
+            if start_sec > end_sec:
+                start_sec = end_sec
+            prev_end = self._history[-1].move_end_sec if self._history else None
+            if prev_end is None and self._history:
+                prev_end = self._history[-1].timestamp
+            think_sec = max(0.0, end_sec - prev_end) if prev_end is not None else max(0.0, end_sec)
+
             event = MoveEvent(
                 event_id=uuid.uuid4().hex,
                 ply=next_ply,
@@ -137,6 +147,10 @@ class GameStateManager:
                 confidence=hypothesis.total_score,
                 timestamp=observation.timestamp,
                 evidence_frame_id=observation.frame_id,
+                move_start_sec=round(start_sec, 3),
+                move_end_sec=round(end_sec, 3),
+                think_duration_sec=round(think_sec, 3),
+                video_frame_id=observation.frame_id,
                 idempotency_key=idempotency_key,
             )
 

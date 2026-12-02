@@ -60,6 +60,41 @@ class FSMState(str, Enum):
 
 
 
+class SquareVisibilityState(str, Enum):
+    """Per-square visibility state distinguishing camera crop, hand occlusion, and clear view."""
+    VISIBLE = "visible"
+    PARTIAL = "partial"
+    OCCLUDED = "occluded"
+    OUT_OF_FRAME = "out_of_frame"
+    UNKNOWN = "unknown"
+
+
+class GeometryQualityMetrics(BaseModel):
+    """Continuous geometric reliability breakdown S_g in [0, 1]."""
+    reprojection_error_px: float = Field(default=0.0, ge=0.0)
+    condition_number: float = Field(default=1.0, ge=1.0)
+    inlier_count: int = Field(default=0, ge=0)
+    inlier_ratio: float = Field(default=1.0, ge=0.0, le=1.0)
+    spatial_coverage: float = Field(default=1.0, ge=0.0, le=1.0)
+    checkerboard_score: float = Field(default=1.0, ge=0.0, le=1.0)
+    composite_quality: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
+class TrackingMetrics(BaseModel):
+    """Per-frame planar board tracker telemetry."""
+    tracker_state: Literal["locked", "degraded", "lost", "relocalizing", "static"] = Field(
+        default="static"
+    )
+    lk_inliers: int = Field(default=0, ge=0)
+    lk_inlier_ratio: float = Field(default=1.0, ge=0.0, le=1.0)
+    spatial_coverage: float = Field(default=1.0, ge=0.0, le=1.0)
+    fb_median_error_px: float = Field(default=0.0, ge=0.0)
+    homography_delta_px: float = Field(default=0.0, ge=0.0)
+    keyframe_reanchored: bool = Field(default=False)
+    camera_moving: bool = Field(default=False)
+    frames_since_keyframe: int = Field(default=0, ge=0)
+
+
 class Point2D(NamedTuple):
     """Immutable 2D point with subpixel float precision."""
     x: float
@@ -165,7 +200,17 @@ class BoardGeometry(BaseModel):
         default=BoardOrientation.UNKNOWN,
         description="Resolved board orientation (white_bottom, black_bottom, unknown)",
     )
-    detection_method: Literal["yolo_hough", "pure_hough", "manual", "aruco", "synthetic", "unknown"] = Field(
+    detection_method: Literal[
+        "yolo_hough",
+        "pure_hough",
+        "manual",
+        "aruco",
+        "synthetic",
+        "planar_lk",
+        "planar_akaze",
+        "yolo_pose",
+        "unknown",
+    ] = Field(
         default="unknown",
         description="Detection method used to obtain current geometry",
     )
@@ -203,6 +248,14 @@ class BoardGeometry(BaseModel):
     orientation_calibrated: bool = Field(
         default=False,
         description="True if a1-h8 orientation has been verified against FIDE rules",
+    )
+    quality_metrics: Optional[GeometryQualityMetrics] = Field(
+        default=None,
+        description="Continuous geometry quality decomposition",
+    )
+    tracking_metrics: Optional[TrackingMetrics] = Field(
+        default=None,
+        description="Planar tracker telemetry for this frame",
     )
 
     @field_validator("homography_matrix", "inverse_homography")
@@ -328,6 +381,24 @@ class CellROI(BaseModel):
         default=(0.0, 0.0),
         description="Square center in normalized 640x640 coordinates (px)",
     )
+    base_bbox: Optional[Tuple[int, int, int, int]] = Field(
+        default=None,
+        description="Central base-core bounding box used for occupancy/base verification",
+    )
+    lean_vector: Tuple[float, float] = Field(
+        default=(0.0, 0.0),
+        description="Estimated 2D vertical-piece lean vector (dx, dy) in board pixels",
+    )
+    visibility_ratio: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Fraction of square pixels originating inside the real camera frame",
+    )
+    visibility_state: SquareVisibilityState = Field(
+        default=SquareVisibilityState.VISIBLE,
+        description="Visibility status of this square in the current frame",
+    )
 
 
 class CellObservation(BaseModel):
@@ -368,6 +439,22 @@ class CellObservation(BaseModel):
         default=0.0,
         ge=0.0,
         description="Local cell motion level measure",
+    )
+    visibility_state: SquareVisibilityState = Field(
+        default=SquareVisibilityState.VISIBLE,
+        description="Visibility classification (visible, partial, occluded, out_of_frame, unknown)",
+    )
+    visibility_ratio: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Fraction of square area visible inside real camera frame",
+    )
+    temporal_weight: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Reliability weight of this cell observation during temporal fusion",
     )
 
     @field_validator("probabilities")
@@ -449,6 +536,21 @@ class MotionMetrics(BaseModel):
         exclude=True,
         description="Binary 640x640 motion mask array (uint8)",
     )
+    camera_motion_px: float = Field(
+        default=0.0,
+        ge=0.0,
+        description="Median corner displacement due to camera motion (px)",
+    )
+    camera_moving: bool = Field(
+        default=False,
+        description="True if significant camera displacement was detected",
+    )
+    valid_pixel_ratio: float = Field(
+        default=1.0,
+        ge=0.0,
+        le=1.0,
+        description="Fraction of board pixels inside valid camera frame",
+    )
 
 
 class AutoLabellerSample(BaseModel):
@@ -502,6 +604,14 @@ class BoardObservation(BaseModel):
     hand_detection: Optional[HandDetection] = Field(
         default=None,
         description="Hand tracking and occlusion details for this frame",
+    )
+    tracking_metrics: Optional[TrackingMetrics] = Field(
+        default=None,
+        description="Planar board tracker metrics for this frame",
+    )
+    truncated_squares: List[str] = Field(
+        default_factory=list,
+        description="Squares that are partially or fully out of the camera frame",
     )
 
 
@@ -587,6 +697,7 @@ class DecisionStatus(str, Enum):
     UNCERTAIN = "uncertain"        # Ambiguity: low confidence margin or low absolute score
     REJECTED = "rejected"          # Move fails basic validity or high occlusion
     NO_CANDIDATE = "no_candidate"  # No legal move candidate matched visual changes
+    NO_CHANGE = "no_change"        # Scene returned to current authoritative state without move
 
 
 class MoveHypothesis(BaseModel):
@@ -634,6 +745,10 @@ class MoveEvent(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0, description="Confidence margin Delta: S(m1) - S(m2)")
     timestamp: float = Field(ge=0.0, description="Session timestamp of move confirmation")
     evidence_frame_id: int = Field(ge=0, description="Reference frame_id documenting move completion")
+    move_start_sec: Optional[float] = Field(default=None, ge=0.0, description="Video timestamp when move motion began")
+    move_end_sec: Optional[float] = Field(default=None, ge=0.0, description="Video timestamp when move settled/committed")
+    think_duration_sec: Optional[float] = Field(default=None, ge=0.0, description="Elapsed think time since previous move end")
+    video_frame_id: Optional[int] = Field(default=None, ge=0, description="Source video frame index for seek/alignment")
     idempotency_key: Optional[str] = Field(default=None, description="Idempotency key to deduplicate move event")
     eval_centipawns: Optional[int] = Field(default=None, description="Stockfish evaluation in centipawns")
     is_blunder: Optional[bool] = Field(default=None, description="True if move significantly reduced eval")
@@ -761,4 +876,7 @@ class PipelineState(BaseModel):
     is_paused: bool = Field(default=False, description="Whether system is paused by operator")
     active_uncertainty: bool = Field(default=False, description="Whether operator intervention is requested")
     processing_fps: float = Field(default=0.0, ge=0.0, description="Measured processing frame rate")
+    tracking_state: str = Field(default="static", description="Current planar tracker state")
+    camera_motion_px: float = Field(default=0.0, ge=0.0, description="Estimated camera corner displacement (px)")
+    truncated_squares_count: int = Field(default=0, ge=0, description="Number of truncated/out-of-frame squares")
 

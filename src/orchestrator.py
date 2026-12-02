@@ -32,6 +32,7 @@ from src.core.datatypes import (
     BoardGeometry,
     BoardObservation,
     BoardOrientation,
+    CellROI,
     DecisionResult,
     DecisionStatus,
     FSMState,
@@ -41,6 +42,7 @@ from src.core.datatypes import (
     MoveHypothesis,
     PipelineState,
     SessionManifest,
+    TrackingMetrics,
 )
 from src.ml.piece_classifier import (
     BasePieceClassifier,
@@ -52,6 +54,7 @@ from src.ml.piece_classifier import (
     create_piece_classifier,
     probabilities_to_cell_observation,
 )
+from src.persistence.diagnostic_bundle import DiagnosticBundleWriter, DiagnosticSnapshot
 from src.persistence.event_repository import JSONLEventRepository
 from src.persistence.evidence_writer import EvidenceWriter
 from src.reasoning.candidate_generator import (
@@ -178,6 +181,10 @@ class SystemOrchestrator:
             policy=self.config.persistence.evidence_retention,
             format=self.config.persistence.evidence_format,
         )
+        self.diagnostic_writer = DiagnosticBundleWriter(
+            diagnostics_dir=self.session_dir / "diagnostics",
+            config=self.config.persistence.diagnostics,
+        )
         self.engine_service = engine_service or AsyncEngineService(
             config=self.config.analysis,
             on_analysis_completed=self._on_engine_analysis_completed,
@@ -224,6 +231,11 @@ class SystemOrchestrator:
         self._last_cell_obs: Optional[Dict[str, Any]] = None
         self._last_stable_raw_obs: Optional[Dict[str, Any]] = None
         self._last_warped_board: Optional[np.ndarray] = None
+        self._last_padded_warped: Optional[np.ndarray] = None
+        self._last_valid_mask: Optional[np.ndarray] = None
+        self._last_rois: Optional[Dict[str, CellROI]] = None
+        self._last_tracking_metrics: Optional[TrackingMetrics] = None
+        self._last_tracking_debug: Optional[Dict[str, Any]] = None
         self._stable_warped_board: Optional[np.ndarray] = None
         self._stable_warped_history: deque[np.ndarray] = deque(maxlen=8)
         self._pre_commit_warped_board: Optional[np.ndarray] = None
@@ -353,6 +365,15 @@ class SystemOrchestrator:
                 decision.status.value.upper(),
                 decision.accepted_hypothesis.move_uci if decision.accepted_hypothesis else "None",
             )
+            diag_cfg = self.config.persistence.diagnostics
+            if diag_cfg.enabled and (
+                (is_illegal and diag_cfg.capture_on_illegal_attempt)
+                or (not is_illegal and diag_cfg.capture_on_uncertain)
+            ):
+                self._capture_diagnostic_internal(
+                    trigger="illegal_attempt" if is_illegal else "uncertain",
+                    sync=False,
+                )
         else:
             self._active_uncertainty = False
 
@@ -624,13 +645,16 @@ class SystemOrchestrator:
                         )
 
                     # Unclipped padded warp preserves heads of tall edge pieces on a/h/1/8 (ADR-021)
-                    padded_warped = GeometryTransformer.warp_padded_board(
+                    padded_warped, valid_mask_800, _ = GeometryTransformer.warp_padded_board_with_mask(
                         frame.image,
                         h_mat,
                         target_size=self.config.vision.target_board_size,
                         padding=80,
                     )
+                    self._last_padded_warped = padded_warped
+                    self._last_valid_mask = valid_mask_800
                     rois = self.roi_extractor.extract_all_rois(padded_warped, orientation=self._orientation)
+                    self._last_rois = {sq: item[0] for sq, item in rois.items()}
                     patches = {sq: item[1] for sq, item in rois.items()}
 
                     deltas_info: Optional[Tuple[Dict[str, float], float, float]] = None
@@ -778,6 +802,13 @@ class SystemOrchestrator:
             # -----------------------------------------------------------------
             prev_fsm = self.fsm.current_state
             fsm_state = self.fsm.update(observation)
+            if (
+                prev_fsm != FSMState.BOARD_LOST
+                and fsm_state == FSMState.BOARD_LOST
+                and self.config.persistence.diagnostics.enabled
+                and self.config.persistence.diagnostics.capture_on_tracking_lost
+            ):
+                self._capture_diagnostic_internal(trigger="tracking_lost", sync=False)
 
             # Complete pending rapid multi-ply sequence (2..3 blitz plies settled within one calm window)
             if (
@@ -1406,6 +1437,76 @@ class SystemOrchestrator:
 
         return refined
 
+    def _build_diagnostic_snapshot(
+        self,
+        trigger: str,
+        extra_trace: Optional[Dict[str, Any]] = None,
+    ) -> DiagnosticSnapshot:
+        """Builds a thread-safe DiagnosticSnapshot from current orchestrator state."""
+        raw_img = self._last_raw_frame.image.copy() if self._last_raw_frame is not None else None
+        frame_id = self._last_raw_frame.frame_id if self._last_raw_frame is not None else self._frame_counter
+        timestamp = self._last_raw_frame.timestamp if self._last_raw_frame is not None else 0.0
+        return DiagnosticSnapshot(
+            trigger=trigger,
+            session_id=self.session_id,
+            frame_id=frame_id,
+            timestamp=timestamp,
+            fsm_state=self.fsm.current_state.value,
+            board_fen_before=self.state_manager.current_fen,
+            raw_image=raw_img,
+            warped_640=self._last_warped_board.copy() if self._last_warped_board is not None else None,
+            padded_800=self._last_padded_warped.copy() if self._last_padded_warped is not None else None,
+            valid_mask_800=self._last_valid_mask.copy() if self._last_valid_mask is not None else None,
+            geometry=self._board_geometry.model_copy(deep=True) if self._board_geometry is not None else None,
+            orientation=self._orientation,
+            rois=dict(self._last_rois) if self._last_rois is not None else None,
+            observation=self._last_observation.model_copy(deep=True) if self._last_observation is not None else None,
+            hand_detection=self._last_hand_detection.model_copy(deep=True) if self._last_hand_detection is not None else None,
+            decision=(self.fsm.last_decision or self._last_decision),
+            tracking_metrics=self._last_tracking_metrics,
+            tracking_debug=dict(self._last_tracking_debug) if self._last_tracking_debug else None,
+            extra_trace=dict(extra_trace or {}),
+        )
+
+    def _capture_diagnostic_internal(
+        self,
+        trigger: str,
+        sync: bool = False,
+        extra_trace: Optional[Dict[str, Any]] = None,
+    ) -> Optional[str]:
+        if not self.config.persistence.diagnostics.enabled:
+            return None
+        snap = self._build_diagnostic_snapshot(trigger=trigger, extra_trace=extra_trace)
+        if sync:
+            return self.diagnostic_writer.capture_sync(snap)
+        self.diagnostic_writer.capture_async(snap)
+        return None
+
+    def capture_diagnostic_bundle(
+        self,
+        trigger: str = "manual",
+        sync: bool = True,
+        extra_trace: Optional[Dict[str, Any]] = None,
+    ) -> Optional[str]:
+        """Explicitly captures a 6-layer diagnostic bundle for the current frame."""
+        with self._lock:
+            snap = self._build_diagnostic_snapshot(trigger=trigger, extra_trace=extra_trace)
+            prev_enabled = self.diagnostic_writer.config.enabled
+            if trigger == "manual" and not prev_enabled:
+                self.diagnostic_writer.config.enabled = True
+            try:
+                if sync:
+                    return self.diagnostic_writer.capture_sync(snap)
+                self.diagnostic_writer.capture_async(snap)
+                return None
+            finally:
+                if trigger == "manual" and not prev_enabled:
+                    self.diagnostic_writer.config.enabled = prev_enabled
+
+    def list_diagnostic_bundles(self) -> List[Dict[str, Any]]:
+        """Returns metadata for captured diagnostic bundles in the current session."""
+        return self.diagnostic_writer.list_bundles()
+
     def _build_pipeline_state(
         self,
         frame_id: int,
@@ -1416,12 +1517,19 @@ class SystemOrchestrator:
         motion_level: float,
     ) -> PipelineState:
         """Assembles a clean PipelineState snapshot for GUI and CLI consumers."""
+        geom_conf = 0.0
+        if board_detected and self._board_geometry is not None and self._board_geometry.is_valid:
+            geom_conf = max(0.0, min(1.0, float(self._board_geometry.geometry_quality)))
+        track_state = self._last_tracking_metrics.tracker_state if self._last_tracking_metrics else "static"
+        cam_motion_px = float(self._last_tracking_metrics.homography_delta_px) if self._last_tracking_metrics else 0.0
+        trunc_count = len(self._last_observation.truncated_squares) if self._last_observation else 0
+
         return PipelineState(
             frame_id=frame_id,
             timestamp=timestamp,
             fsm_state=fsm_state,
             board_detected=board_detected,
-            geometry_confidence=1.0 if board_detected else 0.0,
+            geometry_confidence=geom_conf,
             hand_detected=hand_detected,
             motion_level=float(motion_level),
             current_ply=self.state_manager.ply,
@@ -1433,6 +1541,9 @@ class SystemOrchestrator:
             is_paused=self._is_paused,
             active_uncertainty=self._active_uncertainty,
             processing_fps=float(self._current_fps),
+            tracking_state=track_state,
+            camera_motion_px=cam_motion_px,
+            truncated_squares_count=trunc_count,
         )
 
     # -------------------------------------------------------------------------
@@ -2055,8 +2166,12 @@ class SystemOrchestrator:
             manifest_file = self.session_dir / "manifest.json"
             manifest_file.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
 
-            # 4. Gracefully terminate engine background worker and hand detector
+            # 4. Gracefully terminate engine background worker, diagnostic writer, and hand detector
             self.engine_service.stop(timeout_sec=2.0)
+            try:
+                self.diagnostic_writer.close(wait=True)
+            except Exception as exc:
+                logger.debug("Diagnostic writer close skipped: %s", exc)
             if hasattr(self.hand_detector, "close"):
                 try:
                     self.hand_detector.close()

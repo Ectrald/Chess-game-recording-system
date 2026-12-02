@@ -114,6 +114,11 @@ def get_state_payload(
                 "san": m.move_san,
                 "uci": m.move_uci,
                 "fen_after": m.fen_after,
+                "timestamp": m.timestamp,
+                "move_start_sec": m.move_start_sec,
+                "move_end_sec": m.move_end_sec,
+                "think_duration_sec": m.think_duration_sec,
+                "video_frame_id": m.video_frame_id,
             }
             for m in history
         ]
@@ -467,6 +472,17 @@ def create_web_app(
         if download:
             headers["Content-Disposition"] = 'attachment; filename="game.pgn"'
         return PlainTextResponse(pgn_str, headers=headers)
+
+    @app.post("/api/diagnostics/capture")
+    async def capture_diagnostics():
+        """Captures an on-demand 6-layer diagnostic bundle for the current frame."""
+        bundle_path = orchestrator.capture_diagnostic_bundle(trigger="manual", sync=True)
+        return {"success": bundle_path is not None, "bundle_path": bundle_path}
+
+    @app.get("/api/diagnostics/bundles")
+    async def list_diagnostic_bundles():
+        """Lists captured diagnostic bundles in the active session."""
+        return {"bundles": orchestrator.list_diagnostic_bundles()}
 
     # -------------------------------------------------------------------------
     # Operator Controls & Pause Calibration

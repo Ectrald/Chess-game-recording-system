@@ -19,12 +19,14 @@ from typing import List, Optional
 import chess
 import chess.pgn
 
+from src.core.benchmark import GroundTruthTimelineAligner
 from src.core.config import AppConfig, CameraConfig, load_config
 from src.orchestrator import SystemOrchestrator
 from src.persistence.event_repository import JSONLEventRepository
 from src.persistence.recovery_manager import RecoveryManager
 from src.ui.dashboard import InteractiveDashboard
 from src.vision.video_adapter import create_video_adapter
+from src.vision.video_timeline import AdaptiveVideoTimelineScanner
 
 logger = logging.getLogger("chess_recording_system")
 
@@ -94,22 +96,48 @@ def cmd_record(args: argparse.Namespace) -> int:
     config.camera.source_type = src_type
     if args.out_dir:
         config.persistence.base_dir = args.out_dir
+    if getattr(args, "diagnostics", False):
+        config.persistence.diagnostics.enabled = True
 
     is_headless = args.headless or (not args.display and config.ui.headless)
 
     logger.info("Initializing recording session: source=%s (type=%s)", src, src_type)
-    video_adapter = create_video_adapter(config.camera)
     orchestrator = SystemOrchestrator(config=config, session_id=args.session_id)
     if args.white:
         orchestrator.white_player = args.white
     if args.black:
         orchestrator.black_player = args.black
-    dashboard = InteractiveDashboard(orchestrator=orchestrator, headless=is_headless)
 
-    try:
-        manifest = dashboard.run_loop(video_adapter=video_adapter, max_frames=args.max_frames)
-    finally:
-        video_adapter.release()
+    start_sec = getattr(args, "start_sec", None)
+    end_sec = getattr(args, "end_sec", None)
+    adaptive_scan = bool(getattr(args, "adaptive_scan", False))
+
+    if src_type == "file" and (start_sec is not None or end_sec is not None or adaptive_scan):
+        scanner = AdaptiveVideoTimelineScanner(rotate=config.camera.rotate)
+        orchestrator.start_session(white_player=orchestrator.white_player, black_player=orchestrator.black_player)
+        if start_sec is not None or end_sec is not None:
+            frame_iter = scanner.iter_time_slice(
+                Path(src),
+                start_sec=float(start_sec or 0.0),
+                end_sec=float(end_sec) if end_sec is not None else None,
+            )
+        else:
+            windows = scanner.build_activity_index(Path(src))
+            frame_iter = scanner.iter_windowed_frames(Path(src), windows)
+        count = 0
+        for frame in frame_iter:
+            orchestrator.process_frame(frame)
+            count += 1
+            if args.max_frames and count >= args.max_frames:
+                break
+        manifest = orchestrator.stop()
+    else:
+        video_adapter = create_video_adapter(config.camera)
+        dashboard = InteractiveDashboard(orchestrator=orchestrator, headless=is_headless)
+        try:
+            manifest = dashboard.run_loop(video_adapter=video_adapter, max_frames=args.max_frames)
+        finally:
+            video_adapter.release()
 
     print("\n" + "=" * 60)
     print("SESSION RECORDING COMPLETED")
@@ -188,10 +216,10 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     print(f"Starting System Benchmark against: {ref_pgn}")
     config: AppConfig = load_config(args.config)
     ensure_model_weights(config)
-    config.camera.source_type = "synthetic"
-    config.camera.source_path = str(ref_pgn)
-    if args.fps and args.fps > 0:
-        config.camera.fps = args.fps
+    if getattr(args, "out_dir", None):
+        config.persistence.base_dir = args.out_dir
+    if getattr(args, "diagnostics", False):
+        config.persistence.diagnostics.enabled = True
     config.ui.headless = True
 
     # Parse reference final FEN
@@ -203,26 +231,61 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
             ref_board.push(m)
     expected_fen = ref_board.fen()
 
-    video_adapter = create_video_adapter(config.camera)
-    orchestrator = SystemOrchestrator(config=config, session_id="benchmark_run")
-    dashboard = InteractiveDashboard(orchestrator=orchestrator, headless=True)
-
+    video_src = getattr(args, "video", None)
     frames_processed = 0
-
-    def _on_frame(_state) -> None:
-        nonlocal frames_processed
-        frames_processed += 1
-
     t0 = time.perf_counter()
-    try:
-        manifest = dashboard.run_loop(
-            video_adapter=video_adapter,
-            max_frames=args.max_frames,
-            on_frame_processed=_on_frame,
+
+    if video_src:
+        config.camera.source_type = "file"
+        config.camera.source_path = str(video_src)
+        orchestrator = SystemOrchestrator(config=config, session_id="benchmark_video")
+        orchestrator.start_session()
+        scanner = AdaptiveVideoTimelineScanner(
+            replay_fps=float(args.fps) if args.fps and args.fps > 0 else 12.0,
+            rotate=config.camera.rotate,
         )
-    finally:
-        video_adapter.release()
+        start_sec = getattr(args, "start_sec", None)
+        end_sec = getattr(args, "end_sec", None)
+        if start_sec is not None or end_sec is not None:
+            frame_iter = scanner.iter_time_slice(
+                Path(video_src),
+                start_sec=float(start_sec or 0.0),
+                end_sec=float(end_sec) if end_sec is not None else None,
+            )
+        else:
+            windows = scanner.build_activity_index(Path(video_src))
+            frame_iter = scanner.iter_windowed_frames(Path(video_src), windows)
+        for frame in frame_iter:
+            orchestrator.process_frame(frame)
+            frames_processed += 1
+            if args.max_frames and frames_processed >= args.max_frames:
+                break
+        manifest = orchestrator.stop()
+    else:
+        config.camera.source_type = "synthetic"
+        config.camera.source_path = str(ref_pgn)
+        if args.fps and args.fps > 0:
+            config.camera.fps = args.fps
+        video_adapter = create_video_adapter(config.camera)
+        orchestrator = SystemOrchestrator(config=config, session_id="benchmark_run")
+        dashboard = InteractiveDashboard(orchestrator=orchestrator, headless=True)
+
+        def _on_frame(_state) -> None:
+            nonlocal frames_processed
+            frames_processed += 1
+
+        try:
+            manifest = dashboard.run_loop(
+                video_adapter=video_adapter,
+                max_frames=args.max_frames,
+                on_frame_processed=_on_frame,
+            )
+        finally:
+            video_adapter.release()
+
     elapsed = time.perf_counter() - t0
+    aligner = GroundTruthTimelineAligner(ref_pgn)
+    ext_metrics = aligner.align(orchestrator.state_manager.history)
 
     fen_matched = (manifest.current_fen == expected_fen)
     avg_fps = frames_processed / elapsed if elapsed > 0 else 0.0
@@ -231,10 +294,17 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     print("BENCHMARK REPORT")
     print(f"Total Time:      {elapsed:.3f} s")
     print(f"Throughput:      {avg_fps:.1f} FPS ({frames_processed} frames)")
-    print(f"Total Plies:     {manifest.total_plies}")
+    print(f"Matched Plies:   {ext_metrics.matched_plies} / {ext_metrics.total_gt_plies} ({ext_metrics.move_accuracy_pct:.2f}%)")
+    print(f"First Error Ply: {ext_metrics.first_error_ply}")
     print(f"Expected FEN:    {expected_fen}")
     print(f"Actual FEN:      {manifest.current_fen}")
     print(f"Accuracy Status: {'MATCH (100% Correct)' if fen_matched else 'MISMATCH'}")
+    if ext_metrics.error_windows:
+        first_w = ext_metrics.error_windows[0]
+        print(
+            f"First Error Win: ply {first_w.ply} ({first_w.error_kind}, expected {first_w.expected_san}, "
+            f"got {first_w.predicted_san}) @ [{first_w.video_window_start_sec}s .. {first_w.video_window_end_sec}s]"
+        )
     print("=" * 60 + "\n")
 
     return 0 if fen_matched else 1
@@ -309,6 +379,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("--max-frames", type=int, default=None, help="Max frames to process")
     p_rec.add_argument("--white", default="White Player", help="White player name")
     p_rec.add_argument("--black", default="Black Player", help="Black player name")
+    p_rec.add_argument("--start-sec", type=float, default=None, help="Optional video start timestamp (seconds)")
+    p_rec.add_argument("--end-sec", type=float, default=None, help="Optional video end timestamp (seconds)")
+    p_rec.add_argument("--diagnostics", action="store_true", help="Enable 6-layer diagnostic bundle capture")
+    p_rec.add_argument("--adaptive-scan", action="store_true", help="Use 2-pass idle-skipping timeline scanner for long videos")
 
     # Subcommand: audit
     p_audit = subparsers.add_parser("audit", help="Verify cryptographic SHA-256 integrity of events.jsonl")
@@ -324,7 +398,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_bench.add_argument("--pgn-ref", default="data/ground_truth/test_short_game.pgn", help="Ground-truth PGN path")
     p_bench.add_argument("--config", "-c", default=None, help="Configuration file path")
     p_bench.add_argument("--max-frames", type=int, default=None, help="Max frames to process")
-    p_bench.add_argument("--fps", type=float, default=30.0, help="Synthetic stream FPS")
+    p_bench.add_argument("--fps", type=float, default=30.0, help="Synthetic stream FPS or dense scan FPS")
+    p_bench.add_argument("--video", default=None, help="Optional real video file to benchmark against --pgn-ref")
+    p_bench.add_argument("--out-dir", "-o", default=None, help="Sessions output directory")
+    p_bench.add_argument("--start-sec", type=float, default=None, help="Optional video start timestamp (seconds)")
+    p_bench.add_argument("--end-sec", type=float, default=None, help="Optional video end timestamp (seconds)")
+    p_bench.add_argument("--diagnostics", action="store_true", help="Enable 6-layer diagnostic bundle capture")
 
     # Subcommand: web
     p_web = subparsers.add_parser("web", help="Launch web-based browser operator dashboard")
