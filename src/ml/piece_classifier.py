@@ -702,3 +702,144 @@ class DINOv2PatchChangeDetector:
             out[sq] = float(cos_dist[r, c])
         return out
 
+
+class DenseFeatureChangeDetector(DINOv2PatchChangeDetector):
+    """Generalized dense patch/spatial cosine change detector supporting DINOv2 and DINOv3 backbones.
+
+    Automatically handles:
+    - ViT patch-token outputs (1, N_tokens, D) with optional CLS + register tokens (DINOv2 / DINOv3 ViT-S/16)
+    - Spatial ConvNeXt feature maps (1, C, H, W) (DINOv3 ConvNeXt-Tiny)
+    """
+
+    @staticmethod
+    def _adaptive_pool_8x8(grid_hwc: np.ndarray) -> np.ndarray:
+        """Adaptive average pooling from (H, W, C) to (8, 8, C) for arbitrary channel count C."""
+        h_f, w_f, c_f = grid_hwc.shape
+        if h_f == 8 and w_f == 8:
+            return grid_hwc
+        if h_f == 16 and w_f == 16:
+            return grid_hwc.reshape(8, 2, 8, 2, c_f).mean(axis=(1, 3))
+        out = np.empty((8, 8, c_f), dtype=np.float32)
+        for r in range(8):
+            y0 = int(np.floor(r * h_f / 8.0))
+            y1 = max(y0 + 1, int(np.ceil((r + 1) * h_f / 8.0)))
+            for c in range(8):
+                x0 = int(np.floor(c * w_f / 8.0))
+                x1 = max(x0 + 1, int(np.ceil((c + 1) * w_f / 8.0)))
+                out[r, c] = grid_hwc[y0:y1, x0:x1, :].mean(axis=(0, 1))
+        return out
+
+    def _embed_8x8(self, board_bgr: np.ndarray) -> np.ndarray:
+        if not self._available or self._session is None or self._input_name is None:
+            raise RuntimeError("DenseFeatureChangeDetector is not initialized")
+        img = board_bgr
+        if img.dtype != np.uint8:
+            img = np.clip(img, 0, 255).astype(np.uint8)
+        if img.ndim == 2:
+            rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
+        elif img.ndim == 3 and img.shape[2] == 4:
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGRA2RGB)
+        elif img.ndim == 3 and img.shape[2] == 1:
+            rgb = cv2.cvtColor(img[:, :, 0], cv2.COLOR_GRAY2RGB)
+        else:
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+
+        rz = cv2.resize(rgb, (224, 224), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        ten = np.ascontiguousarray(((rz - mean) / std).transpose(2, 0, 1)[None, ...], dtype=np.float32)
+        out = self._session.run(None, {self._input_name: ten})[0]
+
+        if out.ndim == 4:
+            # ConvNeXt / CNN spatial map (1, C, H, W) -> (8, 8, C)
+            feat_hwc = out[0].transpose(1, 2, 0).astype(np.float32)
+            cell_e = self._adaptive_pool_8x8(feat_hwc)
+        else:
+            # ViT tokens (1, N, D): strip CLS (+ optional 4 register tokens in DINOv3)
+            tokens = out[0].astype(np.float32)
+            n_tok, dim = tokens.shape
+            side = int(np.floor(np.sqrt(max(1, n_tok))))
+            patch_count = side * side
+            if n_tok >= patch_count:
+                patches = tokens[n_tok - patch_count :, :]
+                grid = patches.reshape(side, side, dim)
+                cell_e = self._adaptive_pool_8x8(grid)
+            else:
+                raise RuntimeError(f"Unsupported dense feature output shape: {out.shape}")
+
+        norms = np.linalg.norm(cell_e, axis=-1, keepdims=True) + 1e-8
+        return cell_e / norms
+
+
+class ONNXDualROIPieceClassifier:
+    """Dual-branch ONNX piece classifier fusing base-core patch (96x96) and extended patch (112x112)."""
+
+    def __init__(
+        self,
+        model_path: Path | str = "models/dual_roi_piece_fp16.onnx",
+        runtime_config: Optional[RuntimeDeviceConfig] = None,
+        occupancy_threshold: float = 0.50,
+    ) -> None:
+        self.model_path = Path(model_path)
+        self.runtime_config = runtime_config or RuntimeDeviceConfig()
+        self.occupancy_threshold = float(occupancy_threshold)
+        self._session = None
+        self._active_provider = "unavailable"
+        self._available = False
+
+        if self.model_path.is_file() and self.model_path.stat().st_size > 1024:
+            try:
+                self._session, self._active_provider = ORTSessionFactory.create(
+                    model_path=self.model_path,
+                    runtime_config=self.runtime_config,
+                )
+                self._available = True
+                logger.info(
+                    "Loaded ONNXDualROIPieceClassifier from %s (provider=%s)",
+                    self.model_path,
+                    self._active_provider,
+                )
+            except Exception as exc:
+                logger.warning("Could not load ONNXDualROIPieceClassifier from %s: %s", self.model_path, exc)
+
+    @property
+    def is_available(self) -> bool:
+        return self._available
+
+    @property
+    def active_provider(self) -> str:
+        return self._active_provider
+
+    @staticmethod
+    def _prep_batch(patches: Sequence[np.ndarray], size: Tuple[int, int]) -> np.ndarray:
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        arr = np.empty((len(patches), 3, size[1], size[0]), dtype=np.float32)
+        for i, p in enumerate(patches):
+            rgb = cv2.cvtColor(p, cv2.COLOR_BGR2RGB) if (p.ndim == 3 and p.shape[2] == 3) else cv2.cvtColor(p, cv2.COLOR_GRAY2RGB)
+            rz = cv2.resize(rgb, size, interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
+            arr[i] = ((rz - mean) / std).transpose(2, 0, 1)
+        return arr
+
+    def classify_dual_patches(
+        self,
+        dual_patches: Dict[str, Tuple[np.ndarray, np.ndarray]],
+    ) -> Dict[str, CellObservation]:
+        """Classifies paired (base_patch, ext_patch) per square into 64 CellObservations."""
+        if not self._available or self._session is None:
+            raise RuntimeError("ONNXDualROIPieceClassifier is not initialized")
+
+        squares = list(dual_patches.keys())
+        base_batch = self._prep_batch([dual_patches[s][0] for s in squares], (96, 96))
+        ext_batch = self._prep_batch([dual_patches[s][1] for s in squares], (112, 112))
+        in_names = [inp.name for inp in self._session.get_inputs()]
+        feed = {in_names[0]: base_batch, in_names[1]: ext_batch} if len(in_names) >= 2 else {in_names[0]: ext_batch}
+        logits = self._session.run(None, feed)[0]
+        shifted = logits - np.max(logits, axis=1, keepdims=True)
+        probs_mat = np.exp(shifted) / np.sum(np.exp(shifted), axis=1, keepdims=True)
+
+        return {
+            sq: probabilities_to_cell_observation(sq, probs_mat[i], occupancy_threshold=self.occupancy_threshold)
+            for i, sq in enumerate(squares)
+        }
+

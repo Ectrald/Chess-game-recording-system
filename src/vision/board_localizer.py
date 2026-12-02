@@ -512,6 +512,58 @@ class BoardGeometryTracker:
         return updated_geom, "updated"
 
 
+class YOLO11PoseBoardLocalizer(BaseBoardLocalizer):
+    """4-corner keypoint chessboard localizer using Ultralytics YOLO11-Pose."""
+
+    def __init__(
+        self,
+        model_path: str = "models/yolo11n_board_pose.onnx",
+        target_size: int = 640,
+        min_area_ratio: float = 0.05,
+        conf_threshold: float = 0.35,
+    ) -> None:
+        self.model_path = Path(model_path)
+        self.target_size = target_size
+        self.min_area_ratio = min_area_ratio
+        self.conf_threshold = conf_threshold
+        self._model = None
+        if self.model_path.is_file() and self.model_path.stat().st_size > 1024:
+            try:
+                from ultralytics import YOLO
+
+                self._model = YOLO(str(self.model_path), task="pose")
+                logger.info("Loaded YOLO11PoseBoardLocalizer from %s", self.model_path)
+            except Exception as exc:
+                logger.warning("Could not load YOLO11PoseBoardLocalizer from %s: %s", self.model_path, exc)
+
+    @property
+    def is_available(self) -> bool:
+        return self._model is not None
+
+    def locate(self, frame: Frame) -> Optional[BoardGeometry]:
+        if self._model is None:
+            return None
+        try:
+            results = self._model.predict(frame.image, conf=self.conf_threshold, verbose=False)
+            if not results or results[0].keypoints is None or len(results[0].keypoints.xy) == 0:
+                return None
+            kpts = results[0].keypoints.xy[0].cpu().numpy()
+            if kpts.shape[0] < 4:
+                return None
+            ordered = order_corners_canonical([(float(kpts[i, 0]), float(kpts[i, 1])) for i in range(4)])
+            geom = GeometryTransformer.build_board_geometry(
+                corners=ordered,
+                target_size=self.target_size,
+                image_shape=(frame.height, frame.width),
+                min_area_ratio=self.min_area_ratio,
+                detection_method="yolo_pose",
+            )
+            return geom if geom.is_valid else None
+        except Exception as exc:
+            logger.warning("YOLO11PoseBoardLocalizer inference failed: %s", exc)
+            return None
+
+
 def create_board_localizer(
     config: Union[VisionConfig, LocalizerConfig, Dict[str, Any]],
 ) -> BaseBoardLocalizer:
