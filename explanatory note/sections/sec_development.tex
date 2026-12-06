@@ -1,19 +1,19 @@
-\section{Реализация, тестирование и демонстрация гибридной интеллектуальной системы}
+\section{Реализация и тестирование гибридной интеллектуальной системы}
 
 Разработка программного комплекса автономной видеорегистрации и анализа шахматных партий выполнена в соответствии с архитектурными решениями, математическими моделями и онтологической структурой предметной области, описанными в разделе~2. Созданная система объединяет низкоуровневые алгоритмы компьютерного зрения, нейросетевые модели классификации клеток и целостного анализа доски, асинхронный конечно-автоматный фильтр помех, логико-символьный верификатор правил ФИДЕ, транзакционный репозиторий с криптографическим хеш-цепочечным связыванием, веб-панель оператора на базе \texttt{FastAPI} и службу шахматного анализа на базе UCI-движка \texttt{Stockfish~16}.
 
 \subsection{Выбор средств и технологий реализации}
 
-Выбор технологического стека обусловлен требованиями надёжности работы на стандартном центральном процессоре, строгим контролем задержек цикла захвата ($\le 35$~мс на кадр в фазе детекции движения и стабилизации), строгой типизацией межмодульных контрактов и переносимостью между ОС Linux и Docker-контейнерами:
+Выбор технологического стека обусловлен требованиями надёжной работы как на стандартном центральном процессоре, так и с аппаратным ускорением на дискретном GPU (NVIDIA CUDA 12), строгим контролем задержек цикла захвата ($\le 35$~мс на кадр в фазе детекции движения и стабилизации), строгой типизацией межмодульных контрактов и переносимостью между ОС Linux и Docker-контейнерами:
 
 \begin{enumerate}
     \item \textbf{Язык программирования Python 3.10--3.14}. Выбран в качестве базового языка интеграции благодаря развитой экосистеме библиотек машинного обучения и компьютерного зрения, поддержке статической типизации (\texttt{typing}), строгой валидации контрактов данных через \texttt{pydantic~v2} и примитивам многопоточности (\texttt{threading}, \texttt{queue}).
-    \item \textbf{Фреймворки глубокого обучения и инференса (PyTorch~2.2+~\cite{Paszke2019} и ONNX Runtime~1.17+~\cite{ONNXRuntime2021})}. Обучение и квантование моделей выполнено на базе PyTorch, а промышленный CPU-инференс переведён в формат ONNX. В гибридном конвейере используются как компактный свёрточный поклеточный классификатор (\texttt{EfficientNet-B0}~\cite{Wolflein2021}), так и целостный визуальный трансформер всей доски \texttt{ChessQ-Lite (ViT-S14 INT8)}~\cite{Dosovitskiy2021} совместно с патч-эмбеддингами \texttt{DINOv2-Small INT8}~\cite{Oquab2024} для инвариантного к освещению сравнения состояний клеток.
-    \item \textbf{Библиотека компьютерного зрения OpenCV 4.9+~\cite{Bradski2000}}. Используется для захвата и нормализации кадров, цветовых преобразований, гауссова сглаживания, детектирования границ оператором Кэнни, вероятностного преобразования Хафа, 1D-проективной и RANSAC-оценки~\cite{Fischler1981} четырёх углов доски, расчёта матрицы перспективной гомографии $H$~\cite{Szeliski2022} и геометрического выпрямления доски к размеру $640 \times 640$ пикселей.
-    \item \textbf{Комплекс отслеживания рук (MediaPipe Hand Landmarker~\cite{Lugaresi2019})}. Обеспечивает пространственную 21-точечную детекцию скелета кисти руки игрока над игровой зоной. Для сред без модели или при отсутствии явной кисти дополнительно действует цветово-силуэтный детектор \texttt{ColorSilhouetteHandDetector} в пространстве YCrCb.
+    \item \textbf{Фреймворки глубокого обучения и гетерогенного инференса (PyTorch~2.2+~\cite{Paszke2019} и ONNX Runtime~1.17+~\cite{ONNXRuntime2021})}. Обучение и экспорт моделей выполнены на базе PyTorch, а промышленный инференс переведён в формат ONNX через единую фабрику \texttt{ORTSessionFactory} с управляемым выбором устройства (\texttt{CHESS\_DEVICE=auto|cuda|cpu}): на GPU задействуется \texttt{CUDAExecutionProvider} (FP16/FP32 с ограничением VRAM 2600~МБ для ноутбучных видеокарт), а на CPU --- квантованные модели INT8 с безопасным автоматическим откатом. В гибридном конвейере используются поклеточный классификатор (\texttt{EfficientNet-B0}~\cite{Wolflein2021} и двойной ROI-классификатор), целостный визуальный трансформер всей доски \texttt{ChessQ-Lite (ViT-S14)}~\cite{Dosovitskiy2021}, плотные эмбеддинги \texttt{DINOv2/DINOv3}~\cite{Oquab2024}, а также опциональные бэкенды сегментации фигур (\texttt{YOLO11-Seg + ByteTrack}) и детекции углов (\texttt{YOLO11-Pose}).
+    \item \textbf{Библиотека компьютерного зрения OpenCV 4.9+~\cite{Bradski2000} и FFmpeg}. OpenCV используется для захвата и нормализации кадров, планарного KLT-трекинга углов, детектирования границ оператором Кэнни, преобразования Хафа, M-оценки Хубера, RANSAC~\cite{Fischler1981}, расчёта матрицы перспективной гомографии $H$~\cite{Szeliski2022} с непрерывной метрикой качества $S_g$ и геометрического выпрямления доски к размеру $640 \times 640$ пикселей. Утилиты \texttt{ffmpeg}/\texttt{ffprobe} обеспечивают сверхбыстрый первый проход I-frame индексации длинных видеозаписей (>1~ч).
+    \item \textbf{Комплекс отслеживания рук (MediaPipe Hand Landmarker~\cite{Lugaresi2019})}. Обеспечивает пространственную 21-точечную детекцию скелета кисти руки игрока над игровой зоной и построение сырой маски руки (\texttt{build\_raw\_hand\_mask}). Для сред без модели дополнительно действует цветово-силуэтный детектор \texttt{ColorSilhouetteHandDetector} в пространстве YCrCb.
     \item \textbf{Логико-символьное ядро шахматных правил (python-chess 1.10+~\cite{Fiekas2024})}. Предоставляет строгое верифицированное представление правил Международной шахматной федерации~\cite{FIDE2023}: генерацию легальных ходов, распознавание шахов, матов, патов, троекратного повторения, правила 50 ходов и сериализацию в форматы FEN и PGN.
     \item \textbf{Подсистема компьютерного анализа (Stockfish 16 UCI~\cite{Romstad2024})}. Открытый шахматный движок с нейросетевой оценочной функцией NNUE. Интегрирован через асинхронный протокол UCI с очередью задач и эпохальной отменой устаревших запросов при сбросе или откате партии.
-    \item \textbf{Веб-стекинг и контейнеризация (FastAPI, Uvicorn, WebSocket, MJPEG, Docker Compose)}. Обеспечивает кроссплатформенную операторскую панель в браузере, трансляцию видеопотока \texttt{MJPEG}, реактивное обновление состояния партии через \texttt{WebSocket}, запись видеоархива и офлайн-транскрибацию видеофайлов.
+    \item \textbf{Веб-стекинг и контейнеризация (FastAPI, Uvicorn, WebSocket, MJPEG, Docker Compose)}. Обеспечивает кроссплатформенную операторскую панель в браузере, трансляцию видеопотока \texttt{MJPEG}, реактивное обновление состояния партии через \texttt{WebSocket}, запись видеоархива, офлайн-транскрибацию длинных видеофайлов и раздельную сборку CPU- (\texttt{Dockerfile}) и GPU-образов (\texttt{Dockerfile.gpu}, профиль \texttt{--profile gpu}).
     \item \textbf{Средства тестирования (pytest 9.2+)}. Автоматизированный запуск модульных, интеграционных, отказоустойчивых (fault-injection), веб-интерфейсных и сквозных тестов.
 \end{enumerate}
 
@@ -23,7 +23,8 @@
 \centering
 \caption{Фактический технологический стек программной реализации}
 \label{tab:tech-stack}
-\begin{tabular}{|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.44\textwidth}|}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
 \hline
 \textbf{Технология / Инструмент} & \textbf{Версия} & \textbf{Назначение в архитектуре} \\
 \hline
@@ -31,9 +32,9 @@ Python & 3.10 -- 3.14 & Единая среда интеграции компо�
 \hline
 Pydantic & 2.6+ & Строго типизированные контракты данных (\texttt{Frame}, \texttt{MoveEvent}, \texttt{BoardGeometry}). \\
 \hline
-OpenCV & 4.9+ & Проективная геометрия, фильтрация движения, Hough/Huber/RANSAC, HUD. \\
+OpenCV / FFmpeg & 4.9+ / 6.x+ & Проективная геометрия, KLT-трекинг, Hough/Huber/RANSAC, I-frame индексация видео. \\
 \hline
-PyTorch / ONNX Runtime & 2.2+ / 1.17+ & Обучение и CPU-инференс \texttt{EfficientNet-B0}, \texttt{ChessQ-Lite ViT} и \texttt{DINOv2}. \\
+PyTorch / ONNX Runtime & 2.2+ / 1.17+ & Обучение, CPU (INT8) и GPU CUDA 12 (FP16) инференс \texttt{ChessQ-Lite}, \texttt{DINOv2/v3}, \texttt{YOLO11}. \\
 \hline
 MediaPipe & 0.10+ & Пространственная детекция кисти руки и расчёт окклюзии 64 полей. \\
 \hline
@@ -41,11 +42,11 @@ python-chess & 1.10+ & Авторитетный символьный решат�
 \hline
 Stockfish & 16 (UCI) & Фоновый шахматный анализ позиций, шкала перевеса и классификация ошибок. \\
 \hline
-FastAPI / WebSocket & 0.110+ & Веб-сервер панели оператора, \texttt{MJPEG}-поток, REST API и синхронизация состояния. \\
+FastAPI / WebSocket & 0.110+ & Веб-сервер панели оператора, \texttt{MJPEG}-поток, REST API диагностики и синхронизация состояния. \\
 \hline
-Docker Compose & v2 & Изолированное развёртывание контейнеров \texttt{chess-recorder-web} и \texttt{gui}. \\
+Docker Compose & v2 & Изолированное развёртывание сервисов \texttt{web} (CPU), \texttt{web-gpu} (CUDA 12), \texttt{cli} и \texttt{gui}. \\
 \hline
-Pytest & 9.2+ & Модульное, интеграционное, веб-API и сквозное тестирование (285 тестов). \\
+Pytest & 9.2+ & Модульное, интеграционное, веб-API и сквозное тестирование (308 тестов). \\
 \hline
 \end{tabular}
 \end{table}
@@ -55,18 +56,19 @@ Pytest & 9.2+ & Модульное, интеграционное, веб-API и 
 Исходный код системы структурирован по модульному принципу в пакете \texttt{src/} с чётким разделением контуров:
 
 \begin{itemize}
-    \item \texttt{src/core/} --- контракты данных (\texttt{datatypes.py}), конфигурация (\texttt{config.py}), логирование и исключения;
-    \item \texttt{src/vision/} --- захват видео (\texttt{VideoAdapter}), локализация и трекинг углов доски (\texttt{BoardLocalizer}, \texttt{CornerRefiner}, \texttt{BoardGeometryTracker}), гомография, трекинг занятости зоны основания фигур (\texttt{Base-Core}), оптическое движение и детекция рук;
-    \item \texttt{src/ml/} --- поклеточный классификатор (\texttt{ONNXPieceClassifier}), целостный трансформер всей доски (\texttt{WholeBoardChessQClassifier}), детектор изменений по патч-эмбеддингам \texttt{DINOv2PatchChangeDetector}, авторазметчик и пайплайн обучения;
-    \item \texttt{src/reasoning/} --- конечный автомат \texttt{GameFSM}, генератор легальных кандидатов, многофакторный скорер, шлюз принятия решений \texttt{DecisionGate} и авторитетный менеджер \texttt{GameStateManager};
-    \item \texttt{src/persistence/} --- транзакционный журнал \texttt{events.jsonl} с SHA-256 хеш-цепочками, сохранение фотодоказательств и модуль восстановления \texttt{RecoveryManager};
+    \item \texttt{src/core/} --- контракты данных (\texttt{datatypes.py}), конфигурация (\texttt{config.py}), алигнер эталонных таймлайнов (\texttt{benchmark.py}), логирование и исключения;
+    \item \texttt{src/vision/} --- захват видео (\texttt{VideoAdapter}), двухпроходный сканер длинных видео (\texttt{AdaptiveVideoTimelineScanner}), локализация и трёхслойный планарный трекинг углов доски (\texttt{BoardLocalizer}, \texttt{YOLO11PoseBoardLocalizer}, \texttt{CornerRefiner}, \texttt{PlanarBoardTracker}), гомография с оценкой $S_g$, адаптивная 2D-компенсация параллакса и видимости клеток (\texttt{roi\_extractor.py}), трекинг занятости (\textit{Base-Core}), детекция рук, оптическое движение и 6-слойная визуализация диагностики (\texttt{diagnostics.py});
+    \item \texttt{src/ml/} --- гетерогенный CPU/GPU-рантайм (\texttt{ORTSessionFactory}), поклеточные и двойные ROI-классификаторы (\texttt{ONNXPieceClassifier}, \texttt{ONNXDualROIPieceClassifier}), целостный трансформер всей доски (\texttt{WholeBoardChessQClassifier}), детектор плотных признаков \texttt{DenseFeatureChangeDetector} (\texttt{DINOv2/DINOv3}), сегментатор фигур \texttt{YOLO11SegByteTrackBackend}, конвертер FP16, авторазметчик и пайплайн обучения;
+    \item \texttt{src/reasoning/} --- конечный автомат \texttt{GameFSM}, временной накопитель убеждений и пост-коммитный верификатор (\texttt{TemporalBeliefAccumulator}, \texttt{PostCommitVerifier}), генератор легальных кандидатов и гипотезы \texttt{NO\_MOVE}, многофакторный скорер, шлюз принятия решений \texttt{DecisionGate} и авторитетный менеджер \texttt{GameStateManager};
+    \item \texttt{src/persistence/} --- транзакционный журнал \texttt{events.jsonl} с SHA-256 хеш-цепочками, сохранение фотодоказательств, 6-слойный генератор диагностических пакетов (\texttt{DiagnosticBundleWriter}) и модуль восстановления \texttt{RecoveryManager};
     \item \texttt{src/analysis/} --- асинхронный супервизор процесса Stockfish, потокобезопасная очередь задач с эпохальной отменой и оценщик ходов по сантипешкам;
-    \item \texttt{src/ui/} --- веб-сервер \texttt{src/ui/web/} (\texttt{FastAPI}, \texttt{MJPEGVideoStreamer}, \texttt{WebSocketManager}, видеосервисы записи и офлайн-анализа, SPA-интерфейс), оверлей \texttt{VisualHUDComposer}, десктопный \texttt{InteractiveDashboard} и точка входа CLI (\texttt{src/ui/cli.py}).
+    \item \texttt{src/ui/} --- веб-сервер \texttt{src/ui/web/} (\texttt{FastAPI}, \texttt{MJPEGVideoStreamer}, \texttt{WebSocketManager}, видеосервисы записи и офлайн-анализа, REST API диагностики, SPA-интерфейс с таймингами ходов), оверлей \texttt{VisualHUDComposer}, десктопный \texttt{InteractiveDashboard} и точка входа CLI (\texttt{src/ui/cli.py}).
 \end{itemize}
 
 Детальная спецификация программных модулей, реализованных классов и их функций представлена в таблице~\ref{tab:code-structure}.
 
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.42\textwidth}|}
+{\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.29\textwidth}|>{\raggedright\arraybackslash}p{0.39\textwidth}|}
 \caption{Структурная декомпозиция программной реализации}\label{tab:code-structure} \\
 \hline
 \textbf{Модуль} & \textbf{Ключевые классы} & \textbf{Назначение и функционал} \\
@@ -76,35 +78,36 @@ Pytest & 9.2+ & Модульное, интеграционное, веб-API и 
 \textbf{Модуль} & \textbf{Ключевые классы} & \textbf{Назначение и функционал} \\
 \hline
 \endhead
-\texttt{src.core.datatypes} & \texttt{Frame}, \texttt{BoardGeometry}, \texttt{CellObservation}, \texttt{MoveEvent}, \texttt{PipelineState} & Строго типизированные контракты Pydantic для передачи наблюдений и событий по конвейеру. \\
+\texttt{src.core.\allowbreak datatypes}, \texttt{benchmark} & \texttt{Frame}, \texttt{BoardGeometry}, \texttt{MoveEvent}, \texttt{GroundTruth\allowbreak TimelineAligner} & Строго типизированные контракты Pydantic (включая тайминги ходов) и выравнивание с эталонным PGN. \\
 \hline
-\texttt{src.core.config} & \texttt{AppConfig}, \texttt{VisionConfig}, \texttt{TemporalConfig}, \texttt{DecisionConfig} & Иерархическая загрузка параметров из YAML с переопределением через переменные окружения. \\
+\texttt{src.core.\allowbreak config} & \texttt{AppConfig}, \texttt{VisionConfig}, \texttt{TemporalConfig}, \texttt{DecisionConfig} & Иерархическая загрузка параметров из YAML с переопределением через переменные окружения. \\
 \hline
-\texttt{src.vision.board\_localizer} & \texttt{CoarseToFineLocalizer}, \texttt{BoardGeometryTracker} & Двухстадийная детекция углов (YOLOv8 + Canny/Hough/Huber/RANSAC + 1D-проективная проверка) и EMA-трекинг дрейфа. \\
+\texttt{src.vision.\allowbreak board\_localizer}, \texttt{planar\_tracker} & \texttt{CoarseToFine\allowbreak Localizer}, \texttt{YOLO11Pose\allowbreak BoardLocalizer}, \texttt{PlanarBoard\allowbreak Tracker} & Детекция углов (YOLO/Pose + Canny/Hough/Huber/RANSAC) и 3-слойное KLT/keyframe-сопровождение доски с защитой \texttt{camera\_moving}. \\
 \hline
-\texttt{src.vision.homography} & \texttt{GeometryTransformer} & Расчёт матрицы $H \in \mathbb{R}^{3 \times 3}$, нормализация кадра к $640 \times 640$ пикселей, проверка выпуклости и обратных ошибок. \\
+\texttt{src.vision.\allowbreak homography}, \texttt{roi\_extractor} & \texttt{Geometry\allowbreak Transformer}, \texttt{extract\_dual\_\allowbreak roi\_patches}, \texttt{compute\_square\_\allowbreak visibility} & Расчёт $H \in \mathbb{R}^{3 \times 3}$, непрерывная оценка $S_g$, 2D-компенсация параллакса и расчёт видимости 64 полей. \\
 \hline
-\texttt{src.vision.occupancy\_tracker} & \texttt{BoardOccupancyTracker} & Инвариантная к яркости и теням оценка занятости клеток в зоне основания фигуры (\textit{Base-Core}). \\
+\texttt{src.vision.\allowbreak video\_timeline}, \texttt{diagnostics} & \texttt{AdaptiveVideo\allowbreak TimelineScanner}, \texttt{BoardDiagnostic\allowbreak Visualizer} & 2-проходное FFmpeg I-frame сканирование длинных видео с кэшем окон активности и 6-слойная визуализация диагностики. \\
 \hline
-\texttt{src.vision.motion\_detector}, \texttt{hand\_detector} & \texttt{MotionDetector}, \texttt{HandDetector}, \texttt{ColorSilhouetteHandDetector} & Подавление глобальных скачков яркости, межкадровый анализ и 21-точечная маска перекрытия рукой. \\
+\texttt{src.vision.\allowbreak occupancy\_tracker}, \texttt{hand\_detector} & \texttt{BoardOccupancy\allowbreak Tracker}, \texttt{MotionDetector}, \texttt{HandDetector} & Оценка занятости зоны основания (\textit{Base-Core}), межкадровое движение и 21-точечная / сырая маска перекрытия рукой. \\
 \hline
-\texttt{src.ml.piece\_classifier} & \texttt{ONNXPieceClassifier}, \texttt{WholeBoardChessQClassifier}, \texttt{DINOv2PatchChangeDetector} & Пакетный инференс 64 клеток, целостное распознавание всей доски \texttt{ChessQ-Lite ViT-S14} и сравнение патчей \texttt{DINOv2}. \\
+\texttt{src.ml.\allowbreak ort\_runtime}, \texttt{piece\_classifier}, \texttt{piece\_segmenter} & \texttt{ORTSession\allowbreak Factory}, \texttt{WholeBoard\allowbreak ChessQClassifier}, \texttt{DenseFeature\allowbreak ChangeDetector}, \texttt{YOLO11Seg\allowbreak ByteTrackBackend} & Гетерогенный CPU/CUDA-рантайм, распознавание \texttt{ChessQ-Lite}, плотные признаки \texttt{DINOv2/v3} и сегментация фигур. \\
 \hline
-\texttt{src.reasoning.fsm} & \texttt{GameFSM} & Конечный автомат фильтрации помех (\texttt{PAUSED}, \texttt{IDLE}, \texttt{CALIBRATING}, \texttt{STABLE}, \texttt{MOVING}, \texttt{SETTLING}, \texttt{VERIFYING}, \texttt{UNCERTAIN}). \\
+\texttt{src.reasoning.\allowbreak fsm}, \texttt{temporal\_fusion} & \texttt{GameFSM}, \texttt{TemporalBelief\allowbreak Accumulator}, \texttt{PostCommit\allowbreak Verifier} & Конечный автомат, временное накопление убеждений (\texttt{OCCLUDED != EMPTY}) и пост-коммитная верификация (\textit{Auto-Undo}). \\
 \hline
-\texttt{src.reasoning.*} & \texttt{LegalMoveCandidateGenerator}, \texttt{MoveScorer}, \texttt{DecisionGate}, \texttt{GameStateManager} & Топологическая фильтрация легальных ходов ФИДЕ, скоринг $S(m)$, проверка запаса $\Delta$ и авторитетное обновление позиции. \\
+\texttt{src.reasoning.*} & \texttt{LegalMove\allowbreak CandidateGenerator}, \texttt{MoveScorer}, \texttt{DecisionGate}, \texttt{GameStateManager} & Топологическая фильтрация легальных ходов ФИДЕ, гипотеза \texttt{NO\_MOVE}, скоринг $S(m)$, защита \texttt{LOW\_SQUARE\_VISIBILITY}. \\
 \hline
-\texttt{src.persistence.*} & \texttt{JSONLEventRepository}, \texttt{EvidenceWriter}, \texttt{RecoveryManager} & Атомарный аудит \texttt{events.jsonl} с SHA-256 цепочкой (\texttt{move}, \texttt{rollback}, \texttt{illegal\_attempt}) и усечением битого хвоста. \\
+\texttt{src.persistence.*} & \texttt{JSONLEvent\allowbreak Repository}, \texttt{EvidenceWriter}, \texttt{Diagnostic\allowbreak BundleWriter}, \texttt{RecoveryManager} & Атомарный аудит \texttt{events.jsonl} с SHA-256 цепочкой, 6-слойные диагностические пакеты и усечение битого хвоста. \\
 \hline
-\texttt{src.analysis.*} & \texttt{StockfishWorker}, \texttt{AsyncEngineService}, \texttt{MoveEvaluator} & Неблокирующий UCI-анализ с эпохальной отменой устаревших задач и оценкой потерь в сантипешках. \\
+\texttt{src.analysis.*} & \texttt{StockfishWorker}, \texttt{AsyncEngine\allowbreak Service}, \texttt{MoveEvaluator} & Неблокирующий UCI-анализ с эпохальной отменой устаревших задач и оценкой потерь в сантипешках. \\
 \hline
-\texttt{src.orchestrator} & \texttt{SystemOrchestrator} & Сквозной дирижёр конвейера: управление сессиями, калибровкой, гибридной верификацией и публикацией состояний. \\
+\texttt{src.orchestrator} & \texttt{System\allowbreak Orchestrator} & Сквозной дирижёр конвейера: управление сессиями, калибровкой, гибридной верификацией и публикацией состояний. \\
 \hline
-\texttt{src.ui.web.*} & \texttt{app}, \texttt{MJPEGVideoStreamer}, \texttt{WebSocketManager}, \texttt{VideoTranscriptionManager} & FastAPI-бэкенд, потоковая передача MJPEG, двусторонняя синхронизация WS, выбор V4L2/видео и офлайн-анализ файлов. \\
+\texttt{src.ui.web.*} & \texttt{app}, \texttt{MJPEGVideo\allowbreak Streamer}, \texttt{WebSocketManager}, \texttt{VideoTranscription\allowbreak Manager} & FastAPI-бэкенд, потоковая передача MJPEG, двусторонняя синхронизация WS, выбор V4L2/видео и офлайн-анализ файлов. \\
 \hline
-\texttt{src.ui.visualizer}, \texttt{dashboard}, \texttt{cli} & \texttt{VisualHUDComposer}, \texttt{InteractiveDashboard}, \texttt{main} & Графический оверлей, локальный OpenCV HUD и CLI с подкомандами \texttt{record}, \texttt{web}, \texttt{audit}, \texttt{replay}, \texttt{benchmark}. \\
+\texttt{src.ui.\allowbreak visualizer}, \texttt{dashboard}, \texttt{cli} & \texttt{VisualHUD\allowbreak Composer}, \texttt{Interactive\allowbreak Dashboard}, \texttt{main} & Графический оверлей, локальный OpenCV HUD и CLI с подкомандами \texttt{record}, \texttt{web}, \texttt{audit}, \texttt{replay}, \texttt{benchmark}. \\
 \hline
 \end{longtable}
+}
 
 \subsection{Реализация пользовательского интерфейса}
 
@@ -119,31 +122,31 @@ Pytest & 9.2+ & Модульное, интеграционное, веб-API и 
 \begin{itemize}
     \item \textbf{Командная панель}: селектор источника видео (камеры \texttt{/dev/video*}, RTSP-потоки и загруженные видеозаписи), строго формализованные кнопки управления процессом (\textit{«Запуск / Пауза»}, \textit{«Калибровка»}, \textit{«Перекалибровка»}, \textit{«Отмена»}, \textit{«Сброс»}), менеджер сессий, инструменты записи видеопотока, запуска офлайн-анализа видеофайла и экспорта протокола в стандарт \texttt{PGN}.
     \item \textbf{Левая область (Видеоканал и геометрия)}: потоковое изображение с наложенной четырёхугольной сеткой доски и буквенно-цифровой координатной привязкой, интерактивные угловые маркеры для ручной подстройки с пересчётом координат под режим \texttt{object-fit: contain}, бейдж состояния FSM и строка телеметрии (FPS, номер кадра, номер полухода).
-    \item \textbf{Правая область (Позиция, история и анализ)}: интерактивная виртуальная 2D-доска, вертикальная шкала преимущества \texttt{Stockfish} (Eval Gauge), прокручиваемая таблица ходов с возможностью пошагового ретроспективного просмотра позиции и цветовой маркировкой качества хода (\texttt{BEST}, \texttt{INACCURACY}, \texttt{MISTAKE}, \texttt{BLUNDER}).
+    \item \textbf{Правая область (Позиция, история и анализ)}: интерактивная виртуальная 2D-доска, вертикальная шкала преимущества \texttt{Stockfish} (Eval Gauge), прокручиваемая таблица ходов с таймингами выполнения в видеопотоке (\texttt{[MM:SS]} / \texttt{[HH:MM:SS]} и временем обдумывания \texttt{think\_duration\_sec}), пошаговым ретроспективным просмотром позиции и цветовой маркировкой качества хода (\texttt{BEST}, \texttt{INACCURACY}, \texttt{MISTAKE}, \texttt{BLUNDER}). Дополнительно веб-сервер предоставляет диагностические маршруты \texttt{POST /api/diagnostics/capture} и \texttt{GET /api/diagnostics/bundles} для ручного захвата и просмотра шестислойных пакетов отладки.
 \end{itemize}
 
 При возникновении спорной ситуации или физической перестановки фигур, не соответствующей ни одному легальному ходу ФИДЕ, система переводит автомат в состояние \texttt{UNCERTAIN}, фиксирует инцидент \texttt{illegal\_attempt} в журнале и отображает неблокирующую сворачиваемую панель диагностики с перечнем изменённых полей, топ-кандидатами (при наличии) и полем ручного ввода хода в нотации UCI. В отличие от ранних прототипов, панель не перекрывает видеоканал и не препятствует возврату фигур на доску для автоматического продолжения партии.
 
-На рисунках~\ref{fig:ui-web-main}--\ref{fig:ui-history-eval} предусмотрены области для размещения скриншотов экранных форм веб-панели оператора.
-
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{picture/design_figures/system_architecture.pdf}
+\includegraphics[width=0.85\textwidth,height=0.78\textheight,keepaspectratio]{picture/design_figures/full_cycle.pdf}
 \caption{Структурная схема конвейера обработки кадров и формирования интерфейса оператора}
 \label{fig:hud-layout}
 \end{figure}
 
 На рисунке~\ref{fig:impl-vision-pipeline} показана последовательность обработки одного кадра. Локализатор и \texttt{CornerRefiner} уточняют положение углов доски; при неудаче поиск повторяется. После определения геометрии вычисляются гомография и ориентация, изображение нормализуется, а клетки выделяются для дальнейшего анализа. \texttt{BoardOccupancyTracker}, \texttt{MotionDetector}, \texttt{HandDetector} и \texttt{PieceClassifier} рассчитывают признаки отдельных клеток и всего кадра. Результаты объединяются в \texttt{BoardObservation}, который передаётся контуру регистрации.
 
+\PortraitDiagram{picture/design_figures/recognition_impl.pdf}{Последовательность визуальной обработки кадра в программной реализации}{fig:impl-vision-pipeline}
+
 \subsection{Реализация проверки и регистрации шахматного хода}
 
-Временная логика обработки реализована конечным автоматом, состояние которого хранится в перечислении \texttt{FSMState}. В коде предусмотрены состояния ожидания, поиска и калибровки доски, устойчивого положения, движения фигуры, стабилизации и проверки перехода, неоднозначности, потери доски, паузы и завершения сеанса. Автомат препятствует регистрации промежуточного положения фигуры как завершённого хода.
+Временная логика обработки реализована конечным автоматом, состояние которого хранится в перечислении \texttt{FSMState}. В коде предусмотрены состояния ожидания, поиска и калибровки доски, устойчивого положения, движения фигуры, стабилизации и проверки перехода, неоднозначности, потери доски, паузы и завершения сеанса, а также блокировка \texttt{camera\_moving} при сдвиге камеры. Над потоком наблюдений действует временной накопитель убеждений \texttt{TemporalBeliefAccumulator}, соблюдающий инвариант \texttt{OCCLUDED != EMPTY} и исключающий ложную интерпретацию перекрытых клеток как пустых.
 
-После формирования устойчивого наблюдения генератор кандидатов сопоставляет клетки, состояние которых изменилось, с допустимыми ходами текущей позиции. При этом учитываются различные топологии перемещения, в том числе специальные шахматные ходы. Проверка допустимости выполняется с использованием \texttt{python-chess}. Это позволяет отделить визуально возможное изменение от перехода, разрешённого правилами шахмат.
+После формирования устойчивого наблюдения генератор кандидатов сопоставляет клетки, состояние которых изменилось, с допустимыми ходами текущей позиции и с явной гипотезой отсутствия хода (\texttt{NO\_MOVE}, статус \texttt{NO\_CHANGE}). При этом учитываются различные топологии перемещения, в том числе специальные шахматные ходы и цветно-зависимый синтез быстрых разменов. Проверка допустимости выполняется с использованием \texttt{python-chess}. Это позволяет отделить визуально возможное изменение от перехода, разрешённого правилами шахмат.
 
-Для оценки кандидатов используется функция, учитывающая визуальное соответствие, временную устойчивость, геометрическую достоверность и влияние перекрытия. Далее \texttt{DecisionGate} проверяет порог абсолютной уверенности, разницу между наиболее вероятными кандидатами, а также условия качества наблюдения. Результатом проверки может быть принятие, неопределённость, отклонение или отсутствие подходящего кандидата.
+Для оценки кандидатов используется функция, учитывающая визуальное соответствие, временную устойчивость, непрерывную геометрическую достоверность $S_g$ и влияние перекрытия. Далее \texttt{DecisionGate} проверяет порог абсолютной уверенности, разницу между наиболее вероятными кандидатами, видимость затронутых клеток (защита \texttt{LOW\_SQUARE\_VISIBILITY}) и условия качества наблюдения. Результатом проверки может быть принятие, неопределённость, отклонение, отсутствие изменения или отсутствие подходящего кандидата.
 
-При принятии решения модуль \texttt{GameStateManager} повторно проверяет ход относительно текущего состояния, формирует нотацию и обновляет позицию. Этот модуль выступает единственной точкой изменения авторитетного состояния игры. Если решение не принято, официальная позиция не обновляется. Такой порядок снижает риск накопления ошибок при неверной классификации отдельных клеток.
+При принятии решения модуль \texttt{GameStateManager} повторно проверяет ход относительно текущего состояния, формирует нотацию, фиксирует временные метки хода и обновляет позицию. Этот модуль выступает единственной точкой изменения авторитетного состояния игры. Дополнительно \texttt{PostCommitVerifier} отслеживает согласованность последующих устойчивых кадров с зафиксированной позицией и при систематическом расхождении выполняет автоматический откат (\textit{Auto-Undo}). Такой порядок снижает риск накопления ошибок при длительных партиях.
 
 \LandscapeDiagram{picture/design_figures/decision_impl.pdf}{Реализация логической проверки и регистрации шахматного хода}{fig:impl-move-decision}
 
@@ -151,7 +154,7 @@ Pytest & 9.2+ & Модульное, интеграционное, веб-API и 
 
 \subsection{Реализация хранения, восстановления и шахматного анализа}
 
-Подтверждённые события сохраняются модулем \texttt{JSONLEventRepository} в журнале формата JSONL. Для связности последовательности используется SHA-256-хеширование записей. Журналирование отделено от вычисления оценки позиции шахматным движком: запись результата хода не зависит от того, завершился ли аналитический запрос.
+Подтверждённые события сохраняются модулем \texttt{JSONLEventRepository} в журнале формата JSONL. Для связности последовательности используется SHA-256-хеширование записей. Для воспроизводимого анализа спорных ситуаций дополнительно реализован шестислойный модуль \texttt{DiagnosticBundleWriter}, формирующий структурированные пакеты отладки (исходный кадр с контуром, выпрямленная доска, маска рук и видимости, карты изменений, декомпозиция скоринга $S(m)$ и JSON-метаданные). Журналирование отделено от вычисления оценки позиции шахматным движком: запись результата хода не зависит от того, завершился ли аналитический запрос.
 
 Модуль \texttt{RecoveryManager} предназначен для обработки неполного или некорректного завершающего участка журнала и восстановления состояния на основании корректных записей. При этом механизм восстановления не должен трактоваться как гарантия сохранности при любом возможном аппаратном отказе; его задача -- корректно обработать распространённый случай прерывания процесса во время добавления завершающей записи.
 
@@ -194,74 +197,75 @@ Pytest & 9.2+ & Модульное, интеграционное, веб-API и 
 \label{fig:ui-uncertain}
 \end{figure}
 
-\begin{figure}[htbp]
-\centering
-\fbox{\parbox{0.92\textwidth}{\centering\vspace{3.4cm}\textit{[Место для скриншота интерфейса: таблица ходов, пошаговый просмотр позиции и шкала оценки Stockfish]}\vspace{3.4cm}}}
-\caption{Аналитическая панель с историей ходов, шкалой Stockfish и экспортом PGN}
-\label{fig:ui-history-eval}
-\end{figure}
-
 \subsection{Тестирование интеллектуальной системы}
 
-Надёжность, детерминизм и отказоустойчивость программного комплекса подтверждены многоуровневым комплексом автоматизированного тестирования. Набор включает **285 тестов** в 38 тестовых модулях, выполняемых за __PYTEST_TIME__ со 100\% успешностью.
+Надёжность, детерминизм и отказоустойчивость программного комплекса подтверждены многоуровневым комплексом автоматизированного тестирования. Набор включает \textbf{308 тестов} в 45 тестовых модулях, выполняемых за 47,97~с со 100\% успешностью.
 
-Помимо функционального тестирования был проведён комплексный шестиагентный аудит кодовой базы (веб-интерфейс и API, сервисы/CLI/Docker, оркестратор и FSM, персистентность и Stockfish, компьютерное зрение и ML), по результатам которого устранены критические и архитектурные дефекты:
+Помимо функционального тестирования были проведены комплексный шестиагентный аудит кодовой базы и поэтапная модернизация конвейера восприятия и временного вывода (фазы~0--6), по результатам которых реализованы и подтверждены тестами следующие механизмы:
 \begin{itemize}
-    \item устранена гонка потоков при переключении видеоисточника V4L2 и нормализован пересчёт координат мыши при \texttt{object-fit: contain};
-    \item введена устойчивая M-оценка Хубера (\texttt{cv2.DIST\_HUBER}), детерминированная инициализация ГПСЧ при выделении отрезков Хафа и строгий штраф внутренних подсеток доски;
-    \item обеспечено корректное определение нелегальных телепортов фигур с регистрацией записи \texttt{illegal\_attempt} и их фильтрацией при формировании PGN;
-    \item реализовано атомарное восстановление журнала событий при обрыве записи (усечение \texttt{r+b} через \texttt{truncate} и \texttt{fsync}), эпохальная отмена устаревших задач Stockfish и безопасный откат при закрытом движке;
-    \item исправлена оценка доставленного мата (\texttt{mate\_in = 0}) без ложной классификации как грубой ошибки.
+    \item гетерогенный CPU/GPU-рантайм \texttt{ORTSessionFactory} (\texttt{CHESS\_DEVICE=auto|cuda|cpu}), поддержка FP16 на NVIDIA CUDA 12 и отдельный Docker-профиль \texttt{--profile gpu};
+    \item двухпроходный FFmpeg I-frame сканер длинных видео \texttt{AdaptiveVideoTimelineScanner} с кэшированием окон активности, тайминги ходов в протоколе и 6-слойные диагностические пакеты \texttt{DiagnosticBundleWriter};
+    \item трёхслойный планарный трекер доски \texttt{PlanarBoardTracker} с защитой \texttt{camera\_moving}, 2D-компенсация параллакса и контроль видимости клеток \texttt{LOW\_SQUARE\_VISIBILITY};
+    \item временной накопитель убеждений \texttt{TemporalBeliefAccumulator} (\texttt{OCCLUDED != EMPTY}), явная гипотеза \texttt{NO\_MOVE} и пост-коммитный верификатор с автооткатом \texttt{PostCommitVerifier};
+    \item устранена гонка потоков при переключении видеоисточника V4L2, введена устойчивая M-оценка Хубера (\texttt{cv2.DIST\_HUBER}), атомарное восстановление журнала событий при обрыве записи (\texttt{truncate} + \texttt{fsync}), эпохальная отмена устаревших задач Stockfish и корректная оценка мата (\texttt{mate\_in = 0}).
 \end{itemize}
 
 Сводные результаты автоматизированного тестирования по функциональным группам модулей представлены в таблице~\ref{tab:test-results}.
 
-\begin{table}[htbp]
-\centering
-\caption{Сводные результаты тестирования подсистем комплекса}
-\label{tab:test-results}
-\begin{tabular}{|>{\raggedright\arraybackslash}p{0.46\textwidth}|>{\centering\arraybackslash}p{0.14\textwidth}|>{\centering\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|}
+{\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.41\textwidth}|>{\centering\arraybackslash}p{0.11\textwidth}|>{\centering\arraybackslash}p{0.13\textwidth}|>{\raggedright\arraybackslash}p{0.23\textwidth}|}
+\caption{Сводные результаты тестирования подсистем комплекса}\label{tab:test-results} \\
 \hline
 \textbf{Группа тестовых модулей} & \textbf{Кол-во тестов} & \textbf{Статус} & \textbf{Уровень проверки} \\
 \hline
+\endfirsthead
+\hline
+\textbf{Группа тестовых модулей} & \textbf{Кол-во тестов} & \textbf{Статус} & \textbf{Уровень проверки} \\
+\hline
+\endhead
 Контракты данных и конфигурация (\texttt{test\_datatypes}, \texttt{test\_config}) & 39 & Пройдено & Модульный \\
 \hline
-Компьютерное зрение и геометрия (\texttt{test\_board\_localizer}, \texttt{test\_homography}, \texttt{test\_corner\_refinement}, \texttt{test\_orientation}, \texttt{test\_motion\_detector}, \texttt{test\_hand\_detector}, \texttt{test\_roi\_extractor}, \texttt{test\_occupancy\_tracker}, \texttt{test\_video\_adapter}, \texttt{test\_diagnostics}) & 75 & Пройдено & Модульный и регрессионный \\
+Компьютерное зрение, трекинг и геометрия (\texttt{test\_board\_localizer}, \texttt{test\_homography}, \texttt{test\_corner\_refinement}, \texttt{test\_orientation}, \texttt{test\_motion\_detector}, \texttt{test\_hand\_detector}, \texttt{test\_roi\_extractor}, \texttt{test\_adaptive\_roi\_visibility}, \texttt{test\_occupancy\_tracker}, \texttt{test\_planar\_tracker}, \texttt{test\_video\_adapter}, \texttt{test\_video\_timeline}, \texttt{test\_diagnostics}) & 83 & Пройдено & Модульный и регрессионный \\
 \hline
-Нейросетевой уровень и обучение (\texttt{test\_piece\_classifier}, \texttt{test\_auto\_labeller}, \texttt{test\_dataset\_split}, \texttt{test\_training\_pipeline}, \texttt{test\_transforms}) & 28 & Пройдено & Модульный \\
+Нейросетевой уровень, CPU/GPU-рантайм и обучение (\texttt{test\_ort\_runtime}, \texttt{test\_piece\_classifier}, \texttt{test\_piece\_segmenter}, \texttt{test\_auto\_labeller}, \texttt{test\_dataset\_split}, \texttt{test\_training\_pipeline}, \texttt{test\_transforms}) & 37 & Пройдено & Модульный \\
 \hline
-Логико-символьный решатель и FSM (\texttt{test\_fsm}, \texttt{test\_candidate\_generator}, \texttt{test\_move\_scorer}, \texttt{test\_decision\_gate}, \texttt{test\_game\_state\_manager}, \texttt{test\_reasoning\_e2e}) & 39 & Пройдено & Модульный и интеграционный \\
+Логико-символьный решатель, временная фузия и FSM (\texttt{test\_fsm}, \texttt{test\_temporal\_fusion}, \texttt{test\_candidate\_generator}, \texttt{test\_move\_scorer}, \texttt{test\_decision\_gate}, \texttt{test\_game\_state\_manager}, \texttt{test\_reasoning\_e2e}) & 42 & Пройдено & Модульный и интеграционный \\
 \hline
-Персистентность и анализ Stockfish (\texttt{test\_event\_repository}, \texttt{test\_evidence\_writer}, \texttt{test\_recovery\_manager}, \texttt{test\_stockfish\_worker}, \texttt{test\_engine\_service\_queue}, \texttt{test\_move\_evaluator}, \texttt{test\_persistence\_analysis\_e2e}) & 22 & Пройдено & Отказоустойчивость и UCI \\
+Персистентность, диагностика и анализ Stockfish (\texttt{test\_event\_repository}, \texttt{test\_evidence\_writer}, \texttt{test\_diagnostic\_bundle}, \texttt{test\_recovery\_manager}, \texttt{test\_stockfish\_worker}, \texttt{test\_engine\_service\_queue}, \texttt{test\_move\_evaluator}, \texttt{test\_persistence\_analysis\_e2e}) & 25 & Пройдено & Отказоустойчивость и UCI \\
 \hline
 Оркестратор, Web API, HUD и CLI (\texttt{test\_orchestrator}, \texttt{test\_orchestrator\_parallax}, \texttt{test\_whole\_board\_and\_audit}, \texttt{test\_visualizer}, \texttt{test\_cli}, \texttt{test\_web\_ui}) & 74 & Пройдено & Интеграционный и E2E \\
 \hline
 Эталонные системные бенчмарки (\texttt{test\_benchmark}, \texttt{test\_system\_benchmark}) & 8 & Пройдено & Сквозной системный \\
 \hline
-\textbf{Итого по 38 тестовым файлам} & \textbf{285} & \textbf{100\%} & \textbf{__PYTEST_TIME__} \\
+\textbf{Итого по 45 тестовым файлам} & \textbf{308} & \textbf{100\%} & \textbf{47,97~с} \\
 \hline
-\end{tabular}
-\end{table}
+\end{longtable}
+}
 
 \subsection{Оценка качества, эффективности и объяснимости системы}
 
-Экспериментальная проверка производительности и качества выполнена в двух режимах: на синтетических сквозных видеопоследовательностях (\texttt{test\_system\_benchmark.py}) и непосредственно внутри рабочего контейнера \texttt{chess-recorder-web} с загруженными квантованными моделями \texttt{ONNX INT8} и движком \texttt{Stockfish~16} на центральном процессоре.
+Экспериментальная проверка производительности и качества выполнена в трёх режимах: на синтетических сквозных видеопоследовательностях (\texttt{test\_system\_benchmark.py}), внутри рабочего контейнера \texttt{chess-recorder-web} с квантованными моделями \texttt{ONNX INT8} и движком \texttt{Stockfish~16}, а также на эталонной реальной видеозаписи часовой шахматной партии (\texttt{2026-11-30 12-38-18.mp4}, Full~HD $1920 \times 1080$, 60~FPS, длительность 3888,5~с / 64,8~мин, объём 5,1~ГиБ, 53 полных хода / 106 полуходов до мата \texttt{53... Rec7\# 0-1}).
 
-Результаты замеров ключевых этапов обработки в живой контейнерной среде приведены в таблице~\ref{tab:paradigm-comparison}.
+Результаты замеров ключевых этапов обработки в контейнерной среде приведены в таблице~\ref{tab:paradigm-comparison}.
 
 \begin{table}[htbp]
 \centering
 \caption{Фактические показатели качества и производительности компонентов в среде исполнения}
 \label{tab:paradigm-comparison}
-\begin{tabular}{|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\centering\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.33\textwidth}|>{\centering\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.35\textwidth}|}
 \hline
 \textbf{Компонент / Метрика} & \textbf{Измеренное значение} & \textbf{Режим исполнения в конвейере} \\
 \hline
 Точность распознавания синтетических партий (7 и 12 полуходов) & \textbf{100\%} (0 нелегальных ходов) & Сквозной прогон с реальной гомографией и полным циклом FSM \\
 \hline
+Приёмочный прогон реальной часовой партии (106 полуходов, 64,8~мин) & \textbf{64/64 полей} (мат \texttt{Rec7\# 0-1}) & Автономный прогон в Docker (\texttt{chess-recorder:latest}): 11,1~мин (11,9~FPS, 7936 кадров) \\
+\hline
+Индексация активности часового видео (\texttt{FFmpeg I-frame}, проход~1) & $\approx 23$~с & Отбор окон активности для пропуска длительных пауз между ходами \\
+\hline
 Точность репроекции 4 углов доски (\texttt{Hough/RANSAC + CornerSubPix}) & RMSE $\le 2{,}0$~пикс. & Запускается при калибровке и восстановлении геометрии \\
 \hline
-Инференс \texttt{ChessQ-Lite ViT-S14 (INT8)} & $910{,}98$~мс & Событийно при калибровке и финальной верификации хода \\
+Инференс \texttt{ChessQ-Lite ViT-S14 (INT8)} & $910{,}98$~мс & Событийно при калибровке и финальной верификации хода (ускоряется FP16 на CUDA) \\
 \hline
 Сравнение патчей \texttt{DINOv2-Small (INT8)} & $145{,}77$~мс & С кэшированием опорного кадра $B_t$ после фиксации хода \\
 \hline
@@ -270,7 +274,7 @@ Pytest & 9.2+ & Модульное, интеграционное, веб-API и 
 \end{tabular}
 \end{table}
 
-Такое разделение частоты вызовов принципиально для работы на CPU без дискретного GPU: тяжёлые трансформерные модели (\texttt{ChessQ-Lite} и \texttt{DINOv2}) вызываются только на ключевых стабилизированных кадрах, благодаря чему потоковый цикл захвата, детекции движения и проверки окклюзии рукой сохраняет отзывчивость в реальном времени.
+Такое разделение частоты вызовов в сочетании с двухпроходным сканером активности и опциональным ускорением на NVIDIA CUDA принципиально как для работы в реальном времени на CPU, так и для пакетной оцифровки длинных видеозаписей: часовая партия (233\,309 исходных кадров) обрабатывается автономно за 11,1~мин (в 5,8~раза быстрее реального времени).
 
 \textbf{Объяснимость (Explainability)}: в отличие от непрозрачных нейросетевых решений <<чёрного ящика>>, разработанная система формирует количественную декомпозицию для каждого кандидата $m$:
 \begin{equation}
@@ -278,58 +282,22 @@ S(m) = w_v \cdot S_v(m) + w_t \cdot S_t(m) + w_g \cdot S_g - w_o \cdot P_o(m).
 \end{equation}
 По каждому полуходу доступны вклады визуальной согласованности $S_v(m)$ (включая оценку зоны основания \textit{Base-Core} и патч-косинусное сходство \texttt{DINOv2}), временной устойчивости $S_t(m)$, геометрической достоверности $S_g$ и штрафа перекрытия рукой $P_o(m)$. При недостаточном запасе уверенности ($\Delta < \tau_{\text{margin}}$) или отсутствии легальных объяснений система воздерживается от искажения протокола, переводя контур в состояние \texttt{UNCERTAIN}.
 
-\subsection{Демонстрация работы гибридной интеллектуальной системы}
-
-Работоспособность системы подтверждена серией сквозных испытаний и интерактивных тестов:
-
-\subsubsection{Сценарий 1: Автоматическая регистрация короткой партии (Детский мат)}
-Партия разыгрывалась по тексту \texttt{1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7\# (1-0)}:
-\begin{enumerate}
-    \item в начале сеанса система локализовала доску, рассчитала матрицу гомографии и перешла из \texttt{IDLE} через \texttt{CALIBRATING} в \texttt{STABLE};
-    \item при совершении хода \texttt{1. e4} возмущение перевело FSM в \texttt{MOVING}, а после стабилизации и выдержки дебаунсинга --- в \texttt{VERIFYING};
-    \item символьный решатель сопоставил изменённые поля $e2, e4$ со множеством легальных ходов ФИДЕ и подтвердил ход;
-    \item на ходе \texttt{4. Qxf7\#} ядро \texttt{python-chess} зафиксировало мат, а \texttt{Stockfish~16} оценил финальную позицию без блокировки интерфейса и без ложной пометки матового хода ошибкой.
-\end{enumerate}
-
-\subsubsection{Сценарий 2: Комплекс специальных ходов ФИДЕ}
-В сквозном испытании корректно распознана последовательность из 12 полуходов, включающая:
-\begin{itemize}
-    \item взятие на проходе (\textit{en passant}) с освобождением трёх затронутых полей ($e5, d5, d6$);
-    \item короткую рокировку \texttt{O-O} (синхронное перемещение короля $e8 \to g8$ и ладьи $h8 \to f8$);
-    \item длинную рокировку \texttt{O-O-O} (перемещение короля $e1 \to c1$ и ладьи $a1 \to d1$);
-    \item превращение пешки на 1/8 горизонтали в ферзя.
-\end{itemize}
-
-\subsubsection{Сценарий 3: Физическое перекрытие доски рукой без хода}
-При задержке руки игрока над центральными полями $d4, d5, e4, e5$ и возврате руки без перестановки фигур детектор рук перевёл FSM в \texttt{MOVING}, затем после очистки сцены и сравнения с опорным кадром $B_t$ визуальные дельты вернулись к нулю, и система безопасно возвратилась в состояние \texttt{STABLE} без ложных записей.
-
-\subsubsection{Сценарий 4: Разрешение неоднозначности оператором (UNCERTAIN)}
-При пограничной оценке двух близких легальных кандидатов (например, \texttt{e2e4} и \texttt{e2e3} при малом запасе $\Delta < 0{,}15$) шлюз решений перевёл FSM в \texttt{UNCERTAIN}, отобразил сворачиваемую панель с ранжированными кандидатами, а после подтверждения оператором через веб-панель ход был атомарно зафиксирован.
-
-\subsubsection{Сценарий 5: Обнаружение и регистрация нелегальной перестановки фигур}
-При намеренном перемещении фигуры с нарушением правил шахмат (например, прыжок белого коня $g1 \to c5$) гибридный конвейер выявил устойчивое изменение клеток на доске при пустом списке согласованных легальных гипотез. Вместо подбора <<ближайшего>> постороннего хода система:
-\begin{enumerate}
-    \item перевела автомат в состояние \texttt{UNCERTAIN} без изменения официальной доски $B_t$;
-    \item записала событие типа \texttt{illegal\_attempt} в \texttt{events.jsonl} с указанием изменённых полей;
-    \item отобразила в веб-панели диагностическое предупреждение с возможностью физического возврата фигур (для автопродолжения) либо ручного ввода допустимого хода UCI.
-\end{enumerate}
-
 \subsection{Анализ ограничений и направления развития}
 
 Экспериментальная проверка выявила следующие ограничения прототипа:
 \begin{enumerate}
-    \item \textbf{Угол наклона камеры}: надёжная детекция основания клеток обеспечивается при угле наклона $50^\circ \le \theta \le 90^\circ$; при меньших углах высокие фигуры перекрывают задние горизонтали.
-    \item \textbf{Освещённость и контраст}: при резких точечных бликах и однотонных досках без контраста границ точность геометрической сегментации снижается, поэтому рекомендуется первичная ручная корректировка четырёх углов в веб-панели и отказ от чисто яркостной пороговой сегментации в пользу \textit{Base-Core} и \texttt{DINOv2}.
+    \item \textbf{Угол наклона камеры}: при остром угле съёмки ($\theta < 45^\circ$) высокие фигуры (ферзь, король) перекрывают соседние горизонтали; несмотря на внедрённую адаптивную 2D-компенсацию параллакса и контроль видимости \texttt{LOW\_SQUARE\_VISIBILITY}, оптимальным остаётся диапазон $50^\circ \le \theta \le 90^\circ$.
+    \item \textbf{Освещённость и контраст}: при резких точечных бликах и однотонных досках без контраста границ точность первичной геометрической сегментации снижается, поэтому рекомендуется первичная ручная корректировка четырёх углов в веб-панели и опора на \textit{Base-Core} и плотные признаки \texttt{DINOv2/DINOv3}.
 \end{enumerate}
 
-Направления развития включают адаптацию под одноплатные вычислители (\texttt{Raspberry~Pi~5}, \texttt{Jetson~Orin~Nano}) и расширение дообучения трансформерного классификатора на сложных турнирных наборах деревянных и пластиковых фигур.
+Направления развития включают дообучение бэкендов \texttt{YOLO11-Seg} и \texttt{YOLO11-Pose} на расширенном корпусе турнирных наборов деревянных и пластиковых фигур, а также развёртывание на встраиваемых ускорителях (\texttt{Jetson~Orin~Nano}).
 
 \subsection{Выводы по разделу 3}
 
 В результате выполнения третьего этапа курсовой работы:
 \begin{enumerate}
-    \item Полностью реализован программный комплекс гибридной интеллектуальной системы видеорегистрации шахматных партий, объединяющий алгоритмы компьютерного зрения, квантованные модели \texttt{ChessQ-Lite ViT-S14} и \texttt{DINOv2}, детекцию рук MediaPipe, FSM-дебаунсер, верификатор правил ФИДЕ, транзакционный SHA-256 репозиторий и асинхронный движок \texttt{Stockfish~16}.
-    \item Разработан трёхуровневый пользовательский интерфейс: интерактивная веб-панель оператора на \texttt{FastAPI / WebSocket / MJPEG} с калибровкой углов, пошаговым просмотром и диагностикой нелегальных ходов, локальный OpenCV HUD и CLI.
-    \item По итогам 6-агентного аудита кодовой базы устранены выявленные дефекты синхронизации, персистентности и локализации; весь комплекс из 285 автоматических тестов выполнен со 100\% успешностью.
-    \item На живом контейнере \texttt{chess-recorder-web} подтверждена работоспособность всех контуров и измерены фактические задержки CPU-инференса ключевых моделей.
+    \item Полностью реализован программный комплекс гибридной интеллектуальной системы видеорегистрации шахматных партий, объединяющий трёхслойный планарный трекинг доски, 2D-компенсацию параллакса, гетерогенный CPU/GPU-инференс (\texttt{ORTSessionFactory}, CUDA 12 / FP16 и CPU INT8), модели \texttt{ChessQ-Lite} и \texttt{DINOv2/v3}, детекцию рук MediaPipe, временную фузию с гипотезой \texttt{NO\_MOVE} и \texttt{PostCommitVerifier}, верификатор правил ФИДЕ, транзакционный SHA-256 репозиторий, 6-слойную диагностику и асинхронный движок \texttt{Stockfish~16}.
+    \item Разработан трёхуровневый пользовательский интерфейс: интерактивная веб-панель оператора на \texttt{FastAPI / WebSocket / MJPEG} с калибровкой углов, таймингами ходов, диагностическим API и разрешением \texttt{UNCERTAIN}, локальный OpenCV HUD и CLI с поддержкой адаптивного двухпроходного сканирования длинных видео.
+    \item Проведены аудит и поэтапная модернизация кодовой базы; весь комплекс из 308 автоматических тестов в 45 модулях выполнен со 100\% успешностью за 47,97~с.
+    \item В Docker-контейнере подтверждена работоспособность всех контуров и выполнен сквозной автономный приёмочный прогон реальной часовой шахматной партии (106 полуходов до мата \texttt{53... Rec7\# 0-1}) за 11,1~мин с точным восстановлением финальной позиции (64/64 полей).
 \end{enumerate}

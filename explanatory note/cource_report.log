@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.11.10)  28 NOV 2026 18:42
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.11.10)  6 DEC 2026 15:36
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1352,7 +1352,7 @@ Package microtype Info: Loading generic protrusion settings for font family
 (./sections/sec_designing.tex [12] [13
 
 ]
-<picture/design_figures/use_case.pdf, id=254, 1430.34375pt x 903.375pt>
+<picture/design_figures/use_case.pdf, id=258, 1430.34375pt x 903.375pt>
 File: picture/design_figures/use_case.pdf Graphic file (type pdf)
 <use picture/design_figures/use_case.pdf>
 Package pdftex.def Info: picture/design_figures/use_case.pdf  used on input lin
@@ -1362,17 +1362,35 @@ e 11.
 
 
 ]
-<picture/design_figures/architecture.pdf, id=285, 1882.03125pt x 963.6pt>
+<picture/design_figures/architecture.pdf, id=289, 1882.03125pt x 963.6pt>
 File: picture/design_figures/architecture.pdf Graphic file (type pdf)
 <use picture/design_figures/architecture.pdf>
 Package pdftex.def Info: picture/design_figures/architecture.pdf  used on input
  line 19.
 (pdftex.def)             Requested size: 668.62834pt x 342.3377pt.
- [16 <./picture/design_figures/architecture.pdf>] [17
+ [16 <./picture/design_figures/architecture.pdf>]
+Underfull \hbox (badness 10000) in paragraph at lines 21--22
+[]\T2A/cmr/m/n/14.4 (+20) Компонент \T2A/cmtt/m/n/14.4 VideoInputAdapter \T2A/c
+mr/m/n/14.4 (+20) по-лу-ча-ет кад-ры от ка-ме-
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 21--22
+\T2A/cmr/m/n/14.4 (+20) ры, RTSP-потока или ви-део-фай-ла; для длин-ных ви-део-
+за-пи-сей
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 21--22
+\T2A/cmr/m/n/14.4 (+20) до-пол-ни-тель-но преду-смот-рен двух-про-ход-ный ска-н
+ер ак-тив-но-сти
+ []
+
+[17
 
 
 ] [18]
-<picture/design_figures/data_model.pdf, id=331, 929.4725pt x 786.94pt>
+<picture/design_figures/data_model.pdf, id=335, 929.4725pt x 786.94pt>
 File: picture/design_figures/data_model.pdf Graphic file (type pdf)
 <use picture/design_figures/data_model.pdf>
 Package pdftex.def Info: picture/design_figures/data_model.pdf  used on input l
@@ -1382,171 +1400,285 @@ ine 33.
 
  <./picture/design_figures/data_model.pdf>] [20
 
-]
-<picture/design_figures/board_pipeline.pdf, id=365, 1052.93375pt x 1000.73875pt
+] [21]
+<picture/design_figures/board_pipeline.pdf, id=376, 1052.93375pt x 1000.73875pt
 >
 File: picture/design_figures/board_pipeline.pdf Graphic file (type pdf)
 <use picture/design_figures/board_pipeline.pdf>
 Package pdftex.def Info: picture/design_figures/board_pipeline.pdf  used on inp
 ut line 47.
 (pdftex.def)             Requested size: 455.38759pt x 432.81357pt.
- [21
+ [22
 
- <./picture/design_figures/board_pipeline.pdf>] [22
+ <./picture/design_figures/board_pipeline.pdf>] [23
 
 ]
-<picture/design_figures/state_machine.pdf, id=389, 1731.46875pt x 1053.9375pt>
+<picture/design_figures/state_machine.pdf, id=400, 1731.46875pt x 1053.9375pt>
 File: picture/design_figures/state_machine.pdf Graphic file (type pdf)
 <use picture/design_figures/state_machine.pdf>
 Package pdftex.def Info: picture/design_figures/state_machine.pdf  used on inpu
 t line 59.
 (pdftex.def)             Requested size: 668.63867pt x 406.99745pt.
- [23 <./picture/design_figures/state_machine.pdf>] [24
+ [24 <./picture/design_figures/state_machine.pdf>] [25
 
 
-]
-<picture/design_figures/move_decision.pdf, id=434, 1936.23375pt x 1163.34625pt>
+] [26]
+<picture/design_figures/move_decision.pdf, id=447, 1936.23375pt x 1163.34625pt>
 
 File: picture/design_figures/move_decision.pdf Graphic file (type pdf)
 <use picture/design_figures/move_decision.pdf>
 Package pdftex.def Info: picture/design_figures/move_decision.pdf  used on inpu
-t line 74.
+t line 76.
 (pdftex.def)             Requested size: 668.65135pt x 401.74542pt.
-
-[25 <./picture/design_figures/move_decision.pdf>] [26
+ [27 <./picture/design_figures/move_decision.pdf>]
+[28
 
 
 ]
-<picture/design_figures/sequence_register.pdf, id=461, 2032.59375pt x 1189.4437
+<picture/design_figures/sequence_register.pdf, id=473, 2032.59375pt x 1189.4437
 6pt>
 File: picture/design_figures/sequence_register.pdf Graphic file (type pdf)
 <use picture/design_figures/sequence_register.pdf>
 Package pdftex.def Info: picture/design_figures/sequence_register.pdf  used on 
-input line 78.
+input line 80.
 (pdftex.def)             Requested size: 668.64902pt x 391.2835pt.
- [27 <./picture/design_figures/sequence_register.pdf>] [28
+ [29 <./picture/design_figures/sequence_register.pdf>] [30
 
 
 ]
-<picture/design_figures/sequence_recovery.pdf, id=500, 1731.46875pt x 1385.175p
+<picture/design_figures/sequence_recovery.pdf, id=513, 1731.46875pt x 1385.175p
 t>
 File: picture/design_figures/sequence_recovery.pdf Graphic file (type pdf)
 <use picture/design_figures/sequence_recovery.pdf>
 Package pdftex.def Info: picture/design_figures/sequence_recovery.pdf  used on 
-input line 84.
+input line 86.
 (pdftex.def)             Requested size: 528.13684pt x 422.50946pt.
- [29 <./picture/design_figures/sequence_recovery.pdf>] [30
+ [31 <./picture/design_figures/sequence_recovery.pdf>] [32
 
 
 ]
-<picture/design_figures/persistence_analysis.pdf, id=540, 1322.9425pt x 818.056
+<picture/design_figures/persistence_analysis.pdf, id=552, 1322.9425pt x 818.056
 24pt>
 File: picture/design_figures/persistence_analysis.pdf Graphic file (type pdf)
 <use picture/design_figures/persistence_analysis.pdf>
 Package pdftex.def Info: picture/design_figures/persistence_analysis.pdf  used 
-on input line 96.
+on input line 98.
 (pdftex.def)             Requested size: 668.63582pt x 413.4584pt.
- [31 <./picture/design_figures/persistence_analysis.pdf>])
-(./sections/sec_development.tex [32
+ [33 <./picture/design_figures/persistence_analysis.pdf>]) (./sections/sec_deve
+lopment.tex [34
 
 
-] [33
+] [35
 
-] [34]
-<picture/design_figures/module_structure.pdf, id=574, 731.73375pt x 342.27875pt
->
-File: picture/design_figures/module_structure.pdf Graphic file (type pdf)
-<use picture/design_figures/module_structure.pdf>
-Package pdftex.def Info: picture/design_figures/module_structure.pdf  used on i
-nput line 46.
-(pdftex.def)             Requested size: 668.68126pt x 312.78503pt.
- [35 <./picture/design_figures/module_structure.pdf>]
-ignored: Infinite glue shrinkage fo
-und in box being split [36
+]
+Underfull \hbox (badness 10000) in paragraph at lines 13--14
+[]\T2A/cmr/bx/n/14.4 (+20) Комплекс от-сле-жи-ва-ния рук (MediaPipe Hand
+ []
 
 
-] [37] [38]
-<picture/design_figures/recognition_impl.pdf, id=643, 844.15375pt x 1088.065pt>
+Underfull \hbox (badness 1931) in paragraph at lines 13--14
+\T2A/cmr/bx/n/14.4 (+20) Landmarker [[]])\T2A/cmr/m/n/14.4 (+20) . Обес-пе-чи-в
+а-ет про-стран-ствен-ную 21-точечную де-
+ []
+
+
+Underfull \hbox (badness 7030) in paragraph at lines 16--17
+[]\T2A/cmr/bx/n/14.4 (+20) Веб-стекинг и кон-тей-не-ри-за-ция (FastAPI, Uvicorn
+,
+ []
+
+
+Underfull \hbox (badness 1137) in paragraph at lines 60--61
+[]\T2A/cmtt/m/n/14.4 src/vision/ \T2A/cmr/m/n/14.4 (+20) --- за-хват ви-део (\T
+2A/cmtt/m/n/14.4 VideoAdapter\T2A/cmr/m/n/14.4 (+20) ), двух-про-ход-ный
+ []
+
+
+Underfull \hbox (badness 4713) in paragraph at lines 60--61
+\T2A/cmr/m/n/14.4 (+20) и трјх-слой-ный пла-нар-ный тре-кинг уг-лов дос-ки (\T2
+A/cmtt/m/n/14.4 BoardLocalizer\T2A/cmr/m/n/14.4 (+20) ,
+ []
+
+[36] [37]
+Underfull \hbox (badness 1616) in paragraph at lines 61--62
+\T2A/cmr/m/n/14.4 (+20) по-кле-точ-ные и двой-ные ROI-классификаторы (\T2A/cmtt
+/m/n/14.4 ONNXPieceClassifier\T2A/cmr/m/n/14.4 (+20) ,
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 61--62
+\T2A/cmtt/m/n/14.4 ONNXDualROIPieceClassifier\T2A/cmr/m/n/14.4 (+20) ), це-лост
+-ный транс-фор-мер всей дос-
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 61--62
+\T2A/cmr/m/n/14.4 (+20) ки (\T2A/cmtt/m/n/14.4 WholeBoardChessQClassifier\T2A/c
+mr/m/n/14.4 (+20) ), де-тек-тор плот-ных при-зна-ков
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 61--62
+\T2A/cmtt/m/n/14.4 DenseFeatureChangeDetector \T2A/cmr/m/n/14.4 (+20) (\T2A/cmt
+t/m/n/14.4 DINOv2/DINOv3\T2A/cmr/m/n/14.4 (+20) ), сег-мен-та-тор фи-гур
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 62--63
+[]\T2A/cmtt/m/n/14.4 src/reasoning/ \T2A/cmr/m/n/14.4 (+20) --- ко-неч-ный ав-т
+о-мат \T2A/cmtt/m/n/14.4 GameFSM\T2A/cmr/m/n/14.4 (+20) , вре-мен-
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 62--63
+\T2A/cmr/m/n/14.4 (+20) ной на-ко-пи-тель убеж-де-ний и пост-коммитный ве-ри-фи
+-ка-тор
+ []
+
+
+ignored: Infinite glue shrinkage found in box being split [38] [39]
+Underfull \hbox (badness 6412) in paragraph at lines 123--124
+[]\T2A/cmr/bx/n/14.4 (+20) Командная па-нель\T2A/cmr/m/n/14.4 (+20) : се-лек-то
+р ис-точ-ни-ка ви-део (ка-ме-ры
+ []
+
+<picture/design_figures/full_cycle.pdf, id=636, 867.24pt x 1452.42625pt>
+File: picture/design_figures/full_cycle.pdf Graphic file (type pdf)
+<use picture/design_figures/full_cycle.pdf>
+Package pdftex.def Info: picture/design_figures/full_cycle.pdf  used on input l
+ine 132.
+(pdftex.def)             Requested size: 331.28815pt x 554.83096pt.
+[40] [41 <./picture/design_figures/full_cycle.pdf>] [42]
+<picture/design_figures/recognition_impl.pdf, id=670, 844.15375pt x 1088.065pt>
 
 File: picture/design_figures/recognition_impl.pdf Graphic file (type pdf)
 <use picture/design_figures/recognition_impl.pdf>
 Package pdftex.def Info: picture/design_figures/recognition_impl.pdf  used on i
-nput line 104.
+nput line 139.
 (pdftex.def)             Requested size: 455.39828pt x 586.98187pt.
- [39
+ [43
 
- <./picture/design_figures/recognition_impl.pdf>] [40
+ <./picture/design_figures/recognition_impl.pdf>] [44
 
 ]
-<picture/design_figures/decision_impl.pdf, id=669, 1739.49875pt x 1236.62pt>
+<picture/design_figures/decision_impl.pdf, id=694, 1739.49875pt x 1236.62pt>
 File: picture/design_figures/decision_impl.pdf Graphic file (type pdf)
 <use picture/design_figures/decision_impl.pdf>
 Package pdftex.def Info: picture/design_figures/decision_impl.pdf  used on inpu
-t line 118.
+t line 151.
 (pdftex.def)             Requested size: 594.34145pt x 422.52086pt.
- [41 <./picture/design_figures/decision_impl.pdf>]
-Underfull \hbox (badness 10000) in paragraph at lines 124--125
+ [45 <./picture/design_figures/decision_impl.pdf>]
+Underfull \hbox (badness 10000) in paragraph at lines 157--158
 []\T2A/cmr/m/n/14.4 (+20) Подтверждјнные со-бы-тия со-хра-ня-ют-ся мо-ду-лем
  []
 
 
-Underfull \hbox (badness 2529) in paragraph at lines 124--125
+Underfull \hbox (badness 2529) in paragraph at lines 157--158
 \T2A/cmtt/m/n/14.4 JSONLEventRepository \T2A/cmr/m/n/14.4 (+20) в жур-на-ле фор
 -ма-та JSONL. Для связ-но-сти
  []
 
-[42
+[46
 
 
-]
-<picture/design_figures/storage_impl.pdf, id=699, 1017.8025pt x 1268.74pt>
+] [47]
+<picture/design_figures/storage_impl.pdf, id=727, 1017.8025pt x 1268.74pt>
 File: picture/design_figures/storage_impl.pdf Graphic file (type pdf)
 <use picture/design_figures/storage_impl.pdf>
 Package pdftex.def Info: picture/design_figures/storage_impl.pdf  used on input
- line 132.
+ line 165.
 (pdftex.def)             Requested size: 455.38226pt x 567.65599pt.
- [43
+ [48
 
- <./picture/design_figures/storage_impl.pdf>] [44
+ <./picture/design_figures/storage_impl.pdf>] [49
 
 ]
-<picture/design_figures/interface_channels.png, id=723, 3212.0pt x 2308.625pt>
+<picture/design_figures/interface_channels.png, id=752, 3212.0pt x 2308.625pt>
 File: picture/design_figures/interface_channels.png Graphic file (type png)
 <use picture/design_figures/interface_channels.png>
 Package pdftex.def Info: picture/design_figures/interface_channels.png  used on
- input line 138.
+ input line 171.
 (pdftex.def)             Requested size: 587.83926pt x 422.50946pt.
- [45 <./picture/design_figures/interface_channels.png>]
-<picture/design_figures/1.jpg, id=732, 1440.88312pt x 650.43pt>
+ [50 <./picture/design_figures/interface_channels.png>]
+<picture/design_figures/1.jpg, id=761, 1440.88312pt x 650.43pt>
 File: picture/design_figures/1.jpg Graphic file (type jpg)
 <use picture/design_figures/1.jpg>
-Package pdftex.def Info: picture/design_figures/1.jpg  used on input line 148.
+Package pdftex.def Info: picture/design_figures/1.jpg  used on input line 181.
 (pdftex.def)             Requested size: 431.91199pt x 194.96178pt.
-<picture/design_figures/2.jpg, id=733, 1445.4pt x 650.43pt>
+<picture/design_figures/2.jpg, id=762, 1445.4pt x 650.43pt>
 File: picture/design_figures/2.jpg Graphic file (type jpg)
 <use picture/design_figures/2.jpg>
-Package pdftex.def Info: picture/design_figures/2.jpg  used on input line 155.
+Package pdftex.def Info: picture/design_figures/2.jpg  used on input line 188.
 (pdftex.def)             Requested size: 431.91199pt x 194.35637pt.
-<picture/design_figures/3.jpg, id=734, 1442.38875pt x 656.4525pt>
+<picture/design_figures/3.jpg, id=763, 1442.38875pt x 656.4525pt>
 File: picture/design_figures/3.jpg Graphic file (type jpg)
 <use picture/design_figures/3.jpg>
-Package pdftex.def Info: picture/design_figures/3.jpg  used on input line 162.
+Package pdftex.def Info: picture/design_figures/3.jpg  used on input line 195.
 (pdftex.def)             Requested size: 431.91199pt x 196.56665pt.
- [46
+ [51
 
 
  <./picture/design_figures/1.jpg>]
-[47 <./picture/design_figures/2.jpg> <./picture/design_figures/3.jpg>] [48])
-(./sections/final.tex [49]) (./references.tex [50
+[52 <./picture/design_figures/2.jpg> <./picture/design_figures/3.jpg>]
+Underfull \hbox (badness 1173) in paragraph at lines 206--207
+[]\T2A/cmr/m/n/14.4 (+20) гетерогенный CPU/GPU-рантайм \T2A/cmtt/m/n/14.4 ORTSe
+ssionFactory \T2A/cmr/m/n/14.4 (+20) (\T2A/cmtt/m/n/14.4 CHESS_-
+ []
 
-] (./cource_report.bbl
-[51
 
-])) [52]
-runsystem(latexminted cleantemp  --timestamp 20261128184227 2F9CE3A14CB641EF1B6
+Underfull \hbox (badness 10000) in paragraph at lines 207--208
+[]\T2A/cmr/m/n/14.4 (+20) двухпроходный FFmpeg I-frame ска-нер длин-ных ви-део
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 207--208
+\T2A/cmtt/m/n/14.4 AdaptiveVideoTimelineScanner \T2A/cmr/m/n/14.4 (+20) с кэ-ши
+-ро-ва-ни-ем окон ак-тив-но-сти,
+ []
+
+
+Underfull \hbox (badness 2368) in paragraph at lines 207--208
+\T2A/cmr/m/n/14.4 (+20) тай-мин-ги хо-дов в про-то-ко-ле и 6-слойные ди-а-гно-с
+ти-че-ские па-ке-ты
+ []
+
+
+ignored: Infinite glue shrinkage found in box being split [53]
+ignored: Infinite glue shrinkage fo
+und in box being split [54] [55] [56]) (./sections/final.tex [57]
+Underfull \hbox (badness 10000) in paragraph at lines 10--11
+[]\T2A/cmr/m/n/14.4 (+20) Реализованы ме-то-ды ло-ка-ли-за-ции, трјх-слой-но-го
+ KLT-
+ []
+
+
+Underfull \hbox (badness 3088) in paragraph at lines 10--11
+\T2A/cmr/m/n/14.4 (+20) сопровождения и гео-мет-ри-че-ской нор-ма-ли-за-ции дос
+-ки, адап-тив-ной
+ []
+
+
+Underfull \hbox (badness 1389) in paragraph at lines 10--11
+\T2A/cmr/m/n/14.4 (+20) 2D-компенсации па-рал-лак-са, оцен-ки ви-ди-мо-сти и за
+-ня-то-сти кле-ток,
+ []
+
+
+Underfull \hbox (badness 1024) in paragraph at lines 12--13
+[]\T2A/cmr/m/n/14.4 (+20) Реализованы жур-на-ли-ро-ва-ние со-бы-тий в JSONL с S
+HA-256-
+ []
+
+[58
+
+]) (./references.tex [59] (./cource_report.bbl [60
+
+])) [61]
+runsystem(latexminted cleantemp  --timestamp 20261206153630 2F9CE3A14CB641EF1B6
 5629A76BBB30D)...executed safely (allowed).
 
- 
+
+
 enddocument/afterlastpage (AED): lastpage setting LastPage.
 (./cource_report.aux)
  ***********
@@ -1554,31 +1686,38 @@ LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `cource_report.out' has not changed.
-(rerunfilecheck)             Checksum: 195A9C9F34B3B5B438C99974AA2CE372;10622.
+(rerunfilecheck)             Checksum: 793CEE23E20A6690ED9B4A8836AE19D0;10989.
  ) 
 Here is how much of TeX's memory you used:
- 29062 strings out of 468980
- 580283 string characters out of 5462460
- 1129342 words of memory out of 5000000
- 56991 multiletter control sequences out of 15000+600000
- 651554 words of font info for 171 fonts, out of 8000000 for 9000
+ 29171 strings out of 468980
+ 581429 string characters out of 5462460
+ 1136742 words of memory out of 5000000
+ 57012 multiletter control sequences out of 15000+600000
+ 657502 words of font info for 205 fonts, out of 8000000 for 9000
  430 hyphenation exceptions out of 8191
- 80i,12n,82p,1911b,1269s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 80i,12n,82p,1911b,1279s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/
 texmf-dist/fonts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texmf-dist/fon
-ts/type1/public/amsfonts/cm/cmr12.pfb></usr/share/texmf-dist/fonts/type1/public
-/amsfonts/cm/cmsy10.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfbx
-1200.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfbx1440.pfb></usr/
-share/texmf-dist/fonts/type1/public/cm-super/sfbx1728.pfb></usr/share/texmf-dis
-t/fonts/type1/public/cm-super/sfrm1000.pfb></usr/share/texmf-dist/fonts/type1/p
-ublic/cm-super/sfrm1200.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/
-sfrm1440.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfti1440.pfb></
-usr/share/texmf-dist/fonts/type1/public/cm-super/sftt1200.pfb></usr/share/texmf
--dist/fonts/type1/public/cm-super/sftt1440.pfb>
-Output written on cource_report.pdf (53 pages, 1401665 bytes).
+ts/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texmf-dist/fonts/type1/public
+/amsfonts/cm/cmmi8.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cm
+r10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmr12.pfb></usr/s
+hare/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb></usr/share/texmf-dist/
+fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texmf-dist/fonts/type1/pu
+blic/amsfonts/cm/cmsy7.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/s
+ymbols/msbm10.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfbx1000.p
+fb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfbx1200.pfb></usr/share/
+texmf-dist/fonts/type1/public/cm-super/sfbx1440.pfb></usr/share/texmf-dist/font
+s/type1/public/cm-super/sfbx1728.pfb></usr/share/texmf-dist/fonts/type1/public/
+cm-super/sfrm1000.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfrm12
+00.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sfrm1440.pfb></usr/sh
+are/texmf-dist/fonts/type1/public/cm-super/sfti1000.pfb></usr/share/texmf-dist/
+fonts/type1/public/cm-super/sfti1440.pfb></usr/share/texmf-dist/fonts/type1/pub
+lic/cm-super/sftt1000.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sf
+tt1200.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sftt1440.pfb>
+Output written on cource_report.pdf (62 pages, 1625271 bytes).
 PDF statistics:
- 887 PDF objects out of 1000 (max. 8388607)
- 709 compressed objects within 8 object streams
- 126 named destinations out of 1000 (max. 500000)
- 46390 words of extra memory for PDF output out of 51595 (max. 10000000)
+ 982 PDF objects out of 1000 (max. 8388607)
+ 777 compressed objects within 8 object streams
+ 155 named destinations out of 1000 (max. 500000)
+ 57150 words of extra memory for PDF output out of 61914 (max. 10000000)
 

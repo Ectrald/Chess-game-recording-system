@@ -95,16 +95,6 @@ MediaPipe: A Framework for Perceiving and Processing Reality~/ Camillo~Lugaresi
   Generation, Validation and PGN/FEN Support. ---
 \newblock 2024. \BibUrl{ https://python-chess.readthedocs.io/en/latest/}.
 
-\bibitem{Fischler1981}
-\selectlanguageifdefined{english}
-\BibEmph{Fischler,~Martin~A.} Random Sample Consensus: A Paradigm for Model
-  Fitting with Applications to Image Analysis and Automated Cartography~/
-  Martin~A.~Fischler, Robert~C.~Bolles~// \BibEmph{Communications of the ACM}.
-  ---
-\newblock 1981. ---
-\newblock Vol.~24, no.~6. ---
-\newblock Pp.~381--395. \BibUrl{ https://doi.org/10.1145/358669.358692}.
-
 \bibitem{Paszke2019}
 \selectlanguageifdefined{english}
 PyTorch: An Imperative Style, High-Performance Deep Learning Library~/
@@ -119,5 +109,15 @@ PyTorch: An Imperative Style, High-Performance Deep Learning Library~/
 \BibEmph{{Microsoft Corporation}}. ONNX Runtime: Cross-Platform, High
   Performance ML Inferencing and Training Accelerator. ---
 \newblock 2021. \BibUrl{ https://onnxruntime.ai/}.
+
+\bibitem{Fischler1981}
+\selectlanguageifdefined{english}
+\BibEmph{Fischler,~Martin~A.} Random Sample Consensus: A Paradigm for Model
+  Fitting with Applications to Image Analysis and Automated Cartography~/
+  Martin~A.~Fischler, Robert~C.~Bolles~// \BibEmph{Communications of the ACM}.
+  ---
+\newblock 1981. ---
+\newblock Vol.~24, no.~6. ---
+\newblock Pp.~381--395. \BibUrl{ https://doi.org/10.1145/358669.358692}.
 
 \end{thebibliography}

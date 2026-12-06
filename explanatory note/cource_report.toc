@@ -12,18 +12,19 @@
 \contentsline {subsection}{\numberline {2.1}Пользователи и сценарии взаимодействия}{13}{subsection.0.2.1}%
 \contentsline {subsection}{\numberline {2.2}Архитектура и информационная модель}{15}{subsection.0.2.2}%
 \contentsline {subsection}{\numberline {2.3}Проектирование алгоритма визуального восприятия}{20}{subsection.0.2.3}%
-\contentsline {subsection}{\numberline {2.4}Проектирование механизма регистрации хода}{22}{subsection.0.2.4}%
-\contentsline {subsection}{\numberline {2.5}Проектирование хранения данных и аналитического контура}{30}{subsection.0.2.5}%
-\contentsline {subsection}{\numberline {2.6}Выводы по разделу 2}{32}{subsection.0.2.6}%
-\contentsline {section}{\numberline {3}Реализация, тестирование и демонстрация гибридной интеллектуальной системы}{33}{section.0.3}%
-\contentsline {subsection}{\numberline {3.1}Средства и технологии реализации}{33}{subsection.0.3.1}%
-\contentsline {subsection}{\numberline {3.2}Структура программных модулей}{33}{subsection.0.3.2}%
-\contentsline {subsection}{\numberline {3.3}Реализация обработки видеоданных и распознавания}{37}{subsection.0.3.3}%
-\contentsline {subsection}{\numberline {3.4}Реализация проверки и регистрации шахматного хода}{40}{subsection.0.3.4}%
-\contentsline {subsection}{\numberline {3.5}Реализация хранения, восстановления и шахматного анализа}{42}{subsection.0.3.5}%
-\contentsline {subsection}{\numberline {3.6}Реализация пользовательских интерфейсов}{44}{subsection.0.3.6}%
-\contentsline {subsection}{\numberline {3.7}Проверка работоспособности и оценка качества}{48}{subsection.0.3.7}%
-\contentsline {subsection}{\numberline {3.8}Ограничения и направления развития}{49}{subsection.0.3.8}%
-\contentsline {subsection}{\numberline {3.9}Выводы по разделу 3}{49}{subsection.0.3.9}%
-\contentsline {section}{Заключение}{50}{section*.24}%
-\contentsline {section}{Cписок использованных источников}{52}{section*.26}%
+\contentsline {subsection}{\numberline {2.4}Проектирование механизма регистрации хода}{23}{subsection.0.2.4}%
+\contentsline {subsection}{\numberline {2.5}Проектирование хранения данных и аналитического контура}{32}{subsection.0.2.5}%
+\contentsline {subsection}{\numberline {2.6}Выводы по разделу 2}{34}{subsection.0.2.6}%
+\contentsline {section}{\numberline {3}Реализация и тестирование гибридной интеллектуальной системы}{35}{section.0.3}%
+\contentsline {subsection}{\numberline {3.1}Выбор средств и технологий реализации}{35}{subsection.0.3.1}%
+\contentsline {subsection}{\numberline {3.2}Структура программной реализации}{36}{subsection.0.3.2}%
+\contentsline {subsection}{\numberline {3.3}Реализация пользовательского интерфейса}{39}{subsection.0.3.3}%
+\contentsline {subsection}{\numberline {3.4}Реализация проверки и регистрации шахматного хода}{44}{subsection.0.3.4}%
+\contentsline {subsection}{\numberline {3.5}Реализация хранения, восстановления и шахматного анализа}{46}{subsection.0.3.5}%
+\contentsline {subsection}{\numberline {3.6}Реализация пользовательских интерфейсов}{49}{subsection.0.3.6}%
+\contentsline {subsection}{\numberline {3.7}Тестирование интеллектуальной системы}{53}{subsection.0.3.7}%
+\contentsline {subsection}{\numberline {3.8}Оценка качества, эффективности и объяснимости системы}{55}{subsection.0.3.8}%
+\contentsline {subsection}{\numberline {3.9}Анализ ограничений и направления развития}{56}{subsection.0.3.9}%
+\contentsline {subsection}{\numberline {3.10}Выводы по разделу 3}{56}{subsection.0.3.10}%
+\contentsline {section}{Заключение}{58}{section*.24}%
+\contentsline {section}{Cписок использованных источников}{61}{section*.26}%
